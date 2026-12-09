@@ -605,6 +605,21 @@
                         <button onclick="saveWordPressPublisherConfig()" class="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-slate-200">Simpan Token di Browser</button>
                         <button id="wp-publish-draft-btn" onclick="publishArticleToWordPress()" class="px-4 py-2 rounded-lg bg-emerald-400 hover:bg-emerald-300 text-slate-950 font-bold text-xs">Kirim ke WordPress sebagai Draft</button>
                     </div>
+                    <div class="rounded-lg border border-cyan-500/30 bg-slate-950/70 p-3 space-y-2">
+                        <h5 class="text-xs font-bold text-cyan-300">🖼️ AI IMAGE GENERATOR — CLOUDFLARE FLUX</h5>
+                        <p class="text-[10px] text-slate-400">Buat ilustrasi utama artikel dengan FLUX. Gambar akan tampil di sini untuk diperiksa sebelum dikirim ke WordPress.</p>
+                        <label for="wp-image-worker-token" class="block text-[11px] text-amber-300">Token rahasia Image Agent</label>
+                        <input id="wp-image-worker-token" type="password" autocomplete="off" placeholder="Masukkan IMAGE_AGENT_TOKEN dari Cloudflare" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs text-slate-200 mono">
+                        <label for="wp-image-prompt" class="block text-[11px] text-slate-300">Prompt gambar</label>
+                        <textarea id="wp-image-prompt" rows="3" placeholder="Deskripsikan ilustrasi sejarah yang ingin dibuat" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs text-slate-200"></textarea>
+                        <div class="flex flex-wrap gap-2">
+                            <button onclick="suggestArticleImagePrompt()" class="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-slate-200">Buat Prompt dari Artikel</button>
+                            <button id="wp-generate-image-btn" onclick="generateArticleImage()" class="px-4 py-2 rounded-lg bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-bold text-xs">Buat Gambar AI</button>
+                        </div>
+                        <div id="wp-image-status" role="status" aria-live="polite" class="text-[10px] text-slate-400">Belum ada gambar dibuat.</div>
+                        <img id="wp-generated-image-preview" alt="Pratinjau ilustrasi artikel hasil AI" class="hidden w-full max-h-80 object-contain rounded-lg border border-slate-700 bg-slate-900" />
+                        <button id="wp-clear-image-btn" onclick="clearArticleImage()" class="hidden px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-slate-200">Hapus gambar dan buat ulang</button>
+                    </div>
                     <div id="wp-publisher-status" role="status" aria-live="polite" class="text-[11px] text-slate-400">Belum ada pengiriman.</div>
                 </div>
             </div>
@@ -4062,6 +4077,7 @@ Aturan Wajib:
         window.onload = function () {
             loadAllConfigs();
             loadWordPressPublisherConfig();
+            loadImageAgentConfig();
             initBatcave3D();
             animateLoop();
         };
@@ -4072,9 +4088,95 @@ Aturan Wajib:
         // =========================================================================
         const STORAGE_KEY_OPENALEX = 'batcave_openalex_key';
         const STORAGE_KEY_WP_PUBLISHER = 'batcave_wp_publisher_token_v1';
+        const STORAGE_KEY_IMAGE_AGENT = 'batcave_image_agent_token_v1';
+        const IMAGE_AGENT_ENDPOINT = 'https://sejarah.jualpot.workers.dev/';
         const WORDPRESS_PUBLISH_ENDPOINT = 'https://pelajaransejarah.com/batcave-api/publish.php';
         const TRUSTED_TIERS = ['SINTA 1-2', 'DOAJ', 'Scopus/WoS'];
         let articleSources = [];
+        let generatedArticleImage = null;
+
+        function loadImageAgentConfig() {
+            try {
+                const field = document.getElementById('wp-image-worker-token');
+                if (field) field.value = localStorage.getItem(STORAGE_KEY_IMAGE_AGENT) || '';
+            } catch (e) { console.warn('Image Agent config tidak dapat dimuat:', e); }
+        }
+
+        function saveImageAgentConfig() {
+            const field = document.getElementById('wp-image-worker-token');
+            const token = field ? field.value.trim() : '';
+            if (!token) { showToast('Masukkan token rahasia Image Agent terlebih dahulu.', 'warn'); return false; }
+            try {
+                localStorage.setItem(STORAGE_KEY_IMAGE_AGENT, token);
+                return true;
+            } catch (e) {
+                showToast('Token Image Agent tidak dapat disimpan di browser.', 'error');
+                return false;
+            }
+        }
+
+        function suggestArticleImagePrompt() {
+            const title = document.getElementById('wp-post-title').value.trim();
+            const draft = document.getElementById('article-draft').value.trim();
+            if (!title && !draft) { showToast('Buat atau isi artikel terlebih dahulu.', 'warn'); return; }
+            const excerpt = document.getElementById('wp-post-excerpt').value.trim();
+            const context = (excerpt || draft.slice(0, 700)).replace(/\s+/g, ' ');
+            const prompt = `Create a historically grounded editorial illustration for an educational history article titled: ${title || 'Historical subject'}. Context: ${context}. Depict the subject clearly and realistically, with period-appropriate architecture, clothing, tools, and environment. Cinematic natural lighting, detailed museum-quality historical reconstruction, landscape composition, no text, no labels, no watermark. This is an illustrative reconstruction, not an authentic historical photograph.`;
+            document.getElementById('wp-image-prompt').value = prompt.slice(0, 1900);
+            showToast('Prompt ilustrasi berhasil dibuat dari artikel.', 'success');
+        }
+
+        function clearArticleImage() {
+            generatedArticleImage = null;
+            const preview = document.getElementById('wp-generated-image-preview');
+            const clearButton = document.getElementById('wp-clear-image-btn');
+            if (preview) { preview.removeAttribute('src'); preview.classList.add('hidden'); }
+            if (clearButton) clearButton.classList.add('hidden');
+            const status = document.getElementById('wp-image-status');
+            if (status) status.textContent = 'Gambar dihapus. Anda dapat membuat gambar baru.';
+        }
+
+        async function generateArticleImage() {
+            const prompt = document.getElementById('wp-image-prompt').value.trim();
+            const tokenField = document.getElementById('wp-image-worker-token');
+            const token = (tokenField?.value || localStorage.getItem(STORAGE_KEY_IMAGE_AGENT) || '').trim();
+            const status = document.getElementById('wp-image-status');
+            const button = document.getElementById('wp-generate-image-btn');
+            if (!prompt) { showToast('Buat atau isi prompt gambar terlebih dahulu.', 'warn'); return; }
+            if (!token) { showToast('Masukkan IMAGE_AGENT_TOKEN dari Cloudflare.', 'warn'); return; }
+            try { localStorage.setItem(STORAGE_KEY_IMAGE_AGENT, token); } catch (e) {}
+            button.disabled = true;
+            button.textContent = 'Sedang membuat gambar...';
+            status.textContent = 'Menghubungi Cloudflare FLUX. Proses dapat memerlukan waktu...';
+            try {
+                const response = await fetchWithTimeout(IMAGE_AGENT_ENDPOINT, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'X-Batcave-Token': token },
+                    body: JSON.stringify({ prompt })
+                }, 120000);
+                const result = await response.json().catch(() => ({}));
+                if (!response.ok || !result.success || !result.image) {
+                    throw new Error(result.message || `HTTP ${response.status}`);
+                }
+                generatedArticleImage = {
+                    base64: result.image,
+                    mimeType: result.mimeType || 'image/jpeg',
+                    fileName: 'ilustrasi-artikel-batcave.jpg'
+                };
+                const preview = document.getElementById('wp-generated-image-preview');
+                preview.src = `data:${generatedArticleImage.mimeType};base64,${generatedArticleImage.base64}`;
+                preview.classList.remove('hidden');
+                document.getElementById('wp-clear-image-btn').classList.remove('hidden');
+                status.textContent = 'Gambar berhasil dibuat. Periksa pratinjau sebelum mengirim artikel.';
+                showToast('Gambar AI berhasil dibuat.', 'success');
+            } catch (error) {
+                status.textContent = `Pembuatan gambar gagal: ${error.message}. Periksa token, binding AI, dan kuota Cloudflare.`;
+                showToast('Gagal membuat gambar AI.', 'error');
+            } finally {
+                button.disabled = false;
+                button.textContent = 'Buat Gambar AI';
+            }
+        }
 
         function loadWordPressPublisherConfig() {
             try {
@@ -4135,7 +4237,16 @@ Aturan Wajib:
                 const response = await fetchWithTimeout(WORDPRESS_PUBLISH_ENDPOINT, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json', 'X-Batcave-Token': token },
-                    body: JSON.stringify({ title, content: articleTextToHtml(draft), excerpt })
+                    body: JSON.stringify({
+                        title,
+                        content: articleTextToHtml(draft),
+                        excerpt,
+                        ...(generatedArticleImage ? {
+                            imageBase64: generatedArticleImage.base64,
+                            imageMimeType: generatedArticleImage.mimeType,
+                            imageFileName: generatedArticleImage.fileName
+                        } : {})
+                    })
                 }, 30000);
                 const result = await response.json().catch(() => ({}));
                 if (!response.ok || result.success === false || !result.id) {
