@@ -582,6 +582,31 @@
                 <div id="article-status" class="text-[11px] text-slate-400"></div>
                 <div id="article-sources" class="space-y-1.5 max-h-56 overflow-y-auto"></div>
                 <textarea id="article-draft" rows="14" placeholder="Draf artikel muncul di sini. Periksa klaim dan daftar pustaka sebelum dipakai." class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-200 leading-relaxed"></textarea>
+
+                <div class="rounded-xl bg-slate-900/80 border border-emerald-500/30 p-3.5 space-y-3">
+                    <div>
+                        <h4 class="text-xs font-bold text-emerald-300">🚀 WORDPRESS PUBLISHER AGENT</h4>
+                        <p class="text-[11px] text-slate-400 mt-1">Kirim artikel yang sudah diperiksa ke pelajaransejarah.com sebagai Draft. Token disimpan di browser ini saja.</p>
+                    </div>
+                    <div>
+                        <label for="wp-post-title" class="block text-[11px] text-slate-300 mb-1">Judul artikel WordPress</label>
+                        <input id="wp-post-title" type="text" placeholder="Masukkan judul artikel" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-xs text-slate-200">
+                    </div>
+                    <div>
+                        <label for="wp-post-excerpt" class="block text-[11px] text-slate-300 mb-1">Ringkasan (opsional)</label>
+                        <textarea id="wp-post-excerpt" rows="2" placeholder="Ringkasan singkat artikel" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-xs text-slate-200"></textarea>
+                    </div>
+                    <div>
+                        <label for="wp-publisher-token" class="block text-[11px] text-amber-300 mb-1">Token rahasia Batcave (harus sama dengan di publish.php)</label>
+                        <input id="wp-publisher-token" type="password" autocomplete="off" placeholder="Masukkan token yang Anda buat di cPanel" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-xs text-slate-200 mono">
+                        <p class="text-[10px] text-slate-500 mt-1">Jangan masukkan Application Password WordPress di sini. Password WordPress tetap tersimpan di server.</p>
+                    </div>
+                    <div class="flex flex-wrap gap-2">
+                        <button onclick="saveWordPressPublisherConfig()" class="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-slate-200">Simpan Token di Browser</button>
+                        <button id="wp-publish-draft-btn" onclick="publishArticleToWordPress()" class="px-4 py-2 rounded-lg bg-emerald-400 hover:bg-emerald-300 text-slate-950 font-bold text-xs">Kirim ke WordPress sebagai Draft</button>
+                    </div>
+                    <div id="wp-publisher-status" role="status" aria-live="polite" class="text-[11px] text-slate-400">Belum ada pengiriman.</div>
+                </div>
             </div>
 
             <div class="px-5 py-3 border-t border-slate-700/70 flex justify-end">
@@ -4036,6 +4061,7 @@ Aturan Wajib:
         // =========================================================================
         window.onload = function () {
             loadAllConfigs();
+            loadWordPressPublisherConfig();
             initBatcave3D();
             animateLoop();
         };
@@ -4045,8 +4071,88 @@ Aturan Wajib:
         // Tidak ada posting otomatis. Semua hasil wajib ditinjau manusia.
         // =========================================================================
         const STORAGE_KEY_OPENALEX = 'batcave_openalex_key';
+        const STORAGE_KEY_WP_PUBLISHER = 'batcave_wp_publisher_token_v1';
+        const WORDPRESS_PUBLISH_ENDPOINT = 'https://pelajaransejarah.com/batcave-api/publish.php';
         const TRUSTED_TIERS = ['SINTA 1-2', 'DOAJ', 'Scopus/WoS'];
         let articleSources = [];
+
+        function loadWordPressPublisherConfig() {
+            try {
+                const token = localStorage.getItem(STORAGE_KEY_WP_PUBLISHER) || '';
+                const field = document.getElementById('wp-publisher-token');
+                if (field) field.value = token;
+            } catch (e) { console.warn('WordPress publisher config tidak dapat dimuat:', e); }
+        }
+
+        function saveWordPressPublisherConfig() {
+            const token = document.getElementById('wp-publisher-token').value.trim();
+            if (!token) { showToast('Masukkan token rahasia Batcave terlebih dahulu.', 'warn'); return; }
+            try {
+                localStorage.setItem(STORAGE_KEY_WP_PUBLISHER, token);
+                document.getElementById('wp-publisher-status').textContent = 'Token tersimpan di browser ini. Application Password WordPress tetap berada di server.';
+                showToast('Token Publisher disimpan.', 'success');
+            } catch (e) { showToast('Gagal menyimpan token di browser.', 'error'); }
+        }
+
+        function articleTextToHtml(text) {
+            const escapeHtml = value => value.replace(/[&<>\"]/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;'}[ch]));
+            const lines = String(text || '').replace(/\r/g, '').split('\n');
+            const blocks = [];
+            let paragraph = [];
+            const flush = () => {
+                if (paragraph.length) {
+                    blocks.push('<p>' + escapeHtml(paragraph.join(' ')).replace(/\[([0-9]+)\]/g, '[$1]') + '</p>');
+                    paragraph = [];
+                }
+            };
+            for (const line of lines) {
+                const trimmed = line.trim();
+                if (!trimmed) { flush(); continue; }
+                const heading = trimmed.match(/^#{1,3}\s+(.+)$/);
+                if (heading) { flush(); blocks.push('<h2>' + escapeHtml(heading[1]) + '</h2>'); }
+                else if (/^(Daftar Pustaka|Referensi|Bibliografi)\s*:?$/i.test(trimmed)) { flush(); blocks.push('<h2>' + escapeHtml(trimmed.replace(/:$/, '')) + '</h2>'); }
+                else paragraph.push(trimmed.replace(/^[-*]\s+/, '• '));
+            }
+            flush();
+            return blocks.join('\n');
+        }
+
+        async function publishArticleToWordPress() {
+            const title = document.getElementById('wp-post-title').value.trim();
+            const draft = document.getElementById('article-draft').value.trim();
+            const excerpt = document.getElementById('wp-post-excerpt').value.trim();
+            const token = document.getElementById('wp-publisher-token').value.trim() || localStorage.getItem(STORAGE_KEY_WP_PUBLISHER) || '';
+            const status = document.getElementById('wp-publisher-status');
+            const button = document.getElementById('wp-publish-draft-btn');
+            if (!title) { showToast('Isi judul artikel WordPress terlebih dahulu.', 'warn'); return; }
+            if (!draft) { showToast('Draf artikel masih kosong.', 'warn'); return; }
+            if (!token) { showToast('Masukkan token rahasia Batcave terlebih dahulu.', 'warn'); return; }
+            if (!confirm('Kirim artikel ini ke pelajaransejarah.com sebagai Draft? Artikel belum akan tampil sebagai publik.')) return;
+            button.disabled = true;
+            button.textContent = 'Mengirim...';
+            status.textContent = 'Menghubungi WordPress...';
+            try {
+                const response = await fetchWithTimeout(WORDPRESS_PUBLISH_ENDPOINT, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'X-Batcave-Token': token },
+                    body: JSON.stringify({ title, content: articleTextToHtml(draft), excerpt })
+                }, 30000);
+                const result = await response.json().catch(() => ({}));
+                if (!response.ok || result.success === false || !result.id) {
+                    const message = result.message || result.code || `HTTP ${response.status}`;
+                    throw new Error(message);
+                }
+                const editUrl = result.link ? ` https://pelajaransejarah.com/wp-admin/post.php?post=${result.id}&action=edit` : '';
+                status.textContent = `Berhasil dibuat sebagai Draft. ID artikel: ${result.id}.${editUrl}`;
+                showToast('Artikel berhasil dikirim sebagai Draft WordPress.', 'success');
+            } catch (error) {
+                status.textContent = `Pengiriman gagal: ${error.message}. Periksa token, CORS, dan konfigurasi publish.php.`;
+                showToast('Gagal mengirim artikel ke WordPress.', 'error');
+            } finally {
+                button.disabled = false;
+                button.textContent = 'Kirim ke WordPress sebagai Draft';
+            }
+        }
 
         // Modal disembunyikan saat tugas berjalan supaya agen 3D terlihat; bilah kecil menggantikannya
         function setArticleBusy(busy) {
