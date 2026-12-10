@@ -644,6 +644,22 @@
         </div>
     </div>
     
+    <div id="wp-preview-modal" class="fixed inset-0 z-[90] hidden items-center justify-center bg-slate-950/90 backdrop-blur-md p-2 sm:p-4">
+        <div class="w-full max-w-7xl h-[94dvh] rounded-2xl border border-cyan-300/70 bg-slate-950/95 shadow-[0_0_18px_rgba(34,211,238,0.75),0_0_48px_rgba(139,92,246,0.45)] overflow-hidden flex flex-col">
+            <div class="shrink-0 flex items-center justify-between gap-3 px-4 py-3 border-b border-cyan-400/40 bg-gradient-to-r from-slate-950 via-indigo-950 to-slate-950">
+                <div>
+                    <h3 class="text-sm font-bold tracking-wide text-cyan-200">⚡ BATCAVE — WORDPRESS LIVE DRAFT PREVIEW</h3>
+                    <p class="text-[10px] text-slate-400">Tampilan tema website • tautan preview sementara</p>
+                </div>
+                <button type="button" onclick="closeWordPressPreview()" class="shrink-0 px-3 py-2 rounded-lg border border-cyan-300/50 bg-slate-900 text-cyan-100 hover:bg-slate-800 text-xs font-bold">Tutup Preview ✕</button>
+            </div>
+            <div class="relative flex-1 min-h-0 p-1.5 bg-slate-950">
+                <div class="absolute inset-1.5 rounded-xl border border-violet-400/50 shadow-[inset_0_0_18px_rgba(34,211,238,0.12)] pointer-events-none z-10"></div>
+                <iframe id="wp-preview-frame" title="Preview artikel WordPress" class="w-full h-full rounded-lg bg-white" referrerpolicy="no-referrer" loading="eager"></iframe>
+            </div>
+        </div>
+    </div>
+
     <div id="skill-modal" class="fixed inset-0 z-40 hidden items-center justify-center bg-slate-950/80 backdrop-blur-md p-4">
         <div class="glass-panel rounded-2xl w-full max-w-xl max-h-[92dvh] flex flex-col overflow-hidden">
             <div class="px-5 py-4 border-b border-slate-700/70 flex items-center justify-between">
@@ -4343,18 +4359,29 @@ Aturan Wajib:
             }
         }
 
+        function closeWordPressPreview() {
+            const modal = document.getElementById('wp-preview-modal');
+            const frame = document.getElementById('wp-preview-frame');
+            if (frame) frame.src = 'about:blank';
+            if (modal) { modal.classList.add('hidden'); modal.classList.remove('flex'); }
+        }
+
         async function previewWordPressDraft() {
             const id = currentWordPressPostId || Number(document.getElementById('wp-existing-post-id').value);
             const status = document.getElementById('wp-draft-manager-status');
             if (!Number.isInteger(id) || id <= 0) { showToast('Muat Draft terlebih dahulu.', 'warn'); return; }
-            status.textContent = 'Meminta tautan preview dari WordPress...';
+            status.textContent = 'Menyiapkan preview website di dalam Batcave...';
             try {
                 const result = await wordpressV2Request({ action: 'get_preview', postId: id, title: document.getElementById('wp-post-title').value.trim(), content: articleTextToHtml(document.getElementById('article-draft').value), excerpt: document.getElementById('wp-post-excerpt').value.trim() });
                 if (!result.previewUrl) throw new Error('WordPress tidak memberikan tautan preview.');
                 const safeUrl = new URL(result.previewUrl);
-                if (safeUrl.origin !== 'https://pelajaransejarah.com') throw new Error('Alamat preview tidak berasal dari situs WordPress Anda.');
-                window.open(safeUrl.href, '_blank', 'noopener');
-                status.textContent = 'Tautan preview WordPress dibuka di tab baru.';
+                if (safeUrl.origin !== 'https://pelajaransejarah.com' || !safeUrl.searchParams.has('batcave_preview')) throw new Error('Alamat preview tidak valid.');
+                const modal = document.getElementById('wp-preview-modal');
+                const frame = document.getElementById('wp-preview-frame');
+                frame.src = safeUrl.href;
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+                status.textContent = 'Preview website sedang ditampilkan di dalam Batcave. Draft tetap tidak dipublikasikan.';
             } catch (error) {
                 status.textContent = `Preview belum tersedia: ${error.message}. Draft tidak diubah menjadi publik.`;
                 showToast('Preview WordPress belum berhasil dibuat.', 'warn');
