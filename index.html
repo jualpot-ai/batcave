@@ -4353,8 +4353,8 @@ Aturan Wajib:
                 const result = await wordpressV2Request({ action: 'get_draft', postId: id });
                 const post = result.post || {};
                 const taxonomyResult = await wordpressV2Request({ action: 'get_taxonomies' });
-                const categorySelect = document.getElementById('wp-quick-categories');
-const tagSelect = document.getElementById('wp-quick-tags');
+                                const categorySelect = document.getElementById('wp-quick-categories');
+                const tagSelect = document.getElementById('wp-quick-tags');
 
 categorySelect.innerHTML = '';
 tagSelect.innerHTML = '';
