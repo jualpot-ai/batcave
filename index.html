@@ -633,7 +633,33 @@
                             <button onclick="previewWordPressDraft()" class="px-3 py-2 rounded-lg bg-violet-500 hover:bg-violet-400 text-slate-950 font-bold text-xs">Preview Website</button>
                             <button onclick="publishWordPressDraft()" class="px-3 py-2 rounded-lg bg-rose-500 hover:bg-rose-400 text-white font-bold text-xs">Terbitkan</button>
                         </div>
-                        <div id="wp-draft-manager-status" role="status" aria-live="polite" class="text-[10px] text-slate-400">Belum ada Draft yang dimuat.</div>
+                        <div class="rounded-lg border border-cyan-500/30 bg-slate-950/80 p-3 space-y-3">
+    <h5 class="text-xs font-bold text-cyan-300">🏷️ QUICK EDIT KATEGORI & TAG</h5>
+
+    <div class="space-y-1">
+        <label class="text-[11px] text-slate-300">Kategori WordPress</label>
+        <select id="wp-quick-categories" multiple
+            class="w-full min-h-[90px] bg-slate-900 border border-slate-700 rounded-lg p-2 text-xs text-slate-200">
+        </select>
+        <p class="text-[10px] text-slate-500">Pilih satu atau beberapa kategori.</p>
+    </div>
+
+    <div class="space-y-1">
+        <label class="text-[11px] text-slate-300">Tag WordPress</label>
+        <select id="wp-quick-tags" multiple
+            class="w-full min-h-[90px] bg-slate-900 border border-slate-700 rounded-lg p-2 text-xs text-slate-200">
+        </select>
+        <p class="text-[10px] text-slate-500">Pilih satu atau beberapa tag.</p>
+    </div>
+
+    <button onclick="saveWordPressTaxonomies()"
+        class="px-3 py-2 rounded-lg bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold text-xs">
+        Simpan Kategori & Tag
+    </button>
+    <div id="wp-taxonomy-status" class="text-[10px] text-slate-400">
+        Muat Draft untuk menampilkan kategori dan tag.
+    </div>
+</div><div id="wp-draft-manager-status" role="status" aria-live="polite" class="text-[10px] text-slate-400">Belum ada Draft yang dimuat.</div>
                     </div>
                 </div>
             </div>
@@ -4326,6 +4352,31 @@ Aturan Wajib:
             try {
                 const result = await wordpressV2Request({ action: 'get_draft', postId: id });
                 const post = result.post || {};
+                const taxonomyResult = await wordpressV2Request({ action: 'get_taxonomies' });
+                const categorySelect = document.getElementById('wp-quick-categories');
+const tagSelect = document.getElementById('wp-quick-tags');
+
+categorySelect.innerHTML = '';
+tagSelect.innerHTML = '';
+
+(taxonomyResult.categories || []).forEach(item => {
+    const option = document.createElement('option');
+    option.value = item.id;
+    option.textContent = item.name;
+    option.selected = (post.categories || []).includes(Number(item.id));
+    categorySelect.appendChild(option);
+});
+
+(taxonomyResult.tags || []).forEach(item => {
+    const option = document.createElement('option');
+    option.value = item.id;
+    option.textContent = item.name;
+    option.selected = (post.tags || []).includes(Number(item.id));
+    tagSelect.appendChild(option);
+});
+
+document.getElementById('wp-taxonomy-status').textContent =
+    'Kategori dan tag Draft berhasil dimuat.';
                 currentWordPressPostId = Number(post.id || id);
                 document.getElementById('wp-post-title').value = post.title || '';
                 document.getElementById('wp-post-excerpt').value = post.excerpt || '';
@@ -4358,6 +4409,38 @@ Aturan Wajib:
                 showToast('Gagal menyimpan Draft.', 'error');
             }
         }
+        
+        async function saveWordPressTaxonomies() {
+    const id = currentWordPressPostId || Number(document.getElementById('wp-existing-post-id').value);
+    const categorySelect = document.getElementById('wp-quick-categories');                
+    const tagSelect = document.getElementById('wp-quick-tags');
+    const status = document.getElementById('wp-taxonomy-status');
+
+    if (!Number.isInteger(id) || id <= 0) {
+        status.textContent = 'Muat Draft terlebih dahulu.';
+        return;
+    }
+
+    const categories = Array.from(categorySelect.selectedOptions).map(option => Number(option.value));
+    const tags = Array.from(tagSelect.selectedOptions).map(option => Number(option.value));
+
+    status.textContent = 'Menyimpan kategori dan tag...';
+
+    try {
+        await wordpressV2Request({
+            action: 'update_draft',
+            postId: id,
+            categories,
+            tags
+        });
+
+        status.textContent = 'Kategori dan tag berhasil disimpan. Status artikel tetap Draft.';
+        showToast('Kategori dan tag berhasil disimpan.', 'success');
+    } catch (error) {
+        status.textContent = `Gagal menyimpan: ${error.message}`;
+        showToast('Gagal menyimpan kategori dan tag.', 'error');
+    }
+}
 
         function closeWordPressPreview() {
             const modal = document.getElementById('wp-preview-modal');
