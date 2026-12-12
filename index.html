@@ -4821,25 +4821,31 @@ lastPage: w.biblio?.last_page || '',
         }
 
         
+
 async function filterArticleSources(topic, sources) {
-    const systemPrompt = `Kamu adalah pemeriksa relevansi sumber sejarah.
+    const systemPrompt = `Kamu adalah pemeriksa relevansi sumber sejarah yang teliti.
 
 Tugas:
-Periksa setiap sumber berdasarkan judul dan abstraknya terhadap topik artikel.
+Nilai setiap sumber berdasarkan judul dan abstrak terhadap topik artikel.
 
 Kategori:
-- RELEVAN: membahas langsung topik, peristiwa, tokoh, tempat, atau periode yang menjadi fokus.
-- KONTEKS: memberikan latar belakang yang benar-benar berkaitan, tetapi bukan bukti langsung.
-- TIDAK RELEVAN: tidak memiliki hubungan yang cukup dengan topik.
+- RELEVAN: membahas langsung topik, peristiwa, tokoh, lokasi, atau periode yang menjadi fokus.
+- KONTEKS: membahas latar belakang yang berkaitan, tetapi tidak membahas langsung topik utama.
+- TIDAK RELEVAN: tidak memiliki hubungan substantif dengan topik.
 
-Aturan:
-1. Jangan menyimpulkan relevansi hanya karena ada kemiripan kata.
-2. Perhatikan kesesuaian peristiwa, lokasi, tokoh, dan periode.
-3. Jangan menganggap peristiwa berbeda sebagai peristiwa yang sama.
-4. Pertahankan ID SRC persis seperti yang diberikan.
-5. Jangan mengubah atau membuat ID baru.
-6. Kembalikan JSON saja dengan format:
-{"results":[{"id":"SRC-1","category":"RELEVAN","reason":"Alasan singkat"}]}`;
+Aturan pemeriksaan:
+1. Jangan hanya mengandalkan kemiripan kata.
+2. Periksa kesesuaian peristiwa, lokasi, tokoh, dan periode sejarah.
+3. Bedakan peristiwa yang berbeda meskipun memiliki hubungan sejarah.
+4. Jangan menganggap penelitian tentang wilayah yang berdekatan sebagai bukti langsung untuk wilayah utama.
+5. Jangan menganggap penelitian umum sebagai bukti fakta khusus.
+6. Jika abstrak tidak memberikan informasi yang cukup, jangan mengasumsikan relevansinya.
+7. Berikan alasan singkat berdasarkan judul dan abstrak.
+8. Setiap ID harus dinilai tepat satu kali.
+9. Pertahankan seluruh ID persis seperti yang diberikan.
+
+Kembalikan JSON saja:
+{"results":[{"id":"SRC-1","category":"RELEVAN","reason":"Alasan penilaian"}]}`;
 
     const userPrompt = `TOPIK ARTIKEL:
 ${topic}
@@ -4866,7 +4872,11 @@ Abstrak: ${s.abstract}`
             .replace(/```/g, '')
             .trim();
 
-        const parsed = JSON.parse(cleaned);
+        const jsonMatch = cleaned.match(/\{[\s\S]*\}/);
+
+        if (!jsonMatch) return null;
+
+        const parsed = JSON.parse(jsonMatch[0]);
 
         if (!Array.isArray(parsed.results)) return null;
 
@@ -4876,27 +4886,49 @@ Abstrak: ${s.abstract}`
 
         const categories = new Map();
 
-        parsed.results.forEach(item => {
+        for (const item of parsed.results) {
+            const id = String(item.id || '').trim();
+            const category = String(item.category || '')
+                .trim()
+                .toUpperCase();
+
             if (
-                validIds.has(item.id) &&
-                ['RELEVAN', 'KONTEKS', 'TIDAK RELEVAN'].includes(item.category)
+                !validIds.has(id) ||
+                categories.has(id) ||
+                !['RELEVAN', 'KONTEKS', 'TIDAK RELEVAN'].includes(category)
             ) {
-                categories.set(item.id, item.category);
+                return null;
             }
-        });
+
+            categories.set(id, {
+                category,
+                reason: String(item.reason || 'Tidak ada alasan yang diberikan.')
+            });
+        }
 
         if (categories.size !== sources.length) return null;
 
-        return sources.filter((s, i) => {
-            const category = categories.get(`SRC-${i + 1}`);
-            return category === 'RELEVAN' || category === 'KONTEKS';
-        });
+        return sources
+            .map((s, i) => {
+                const assessment = categories.get(`SRC-${i + 1}`);
+
+                return {
+                    ...s,
+                    relevanceCategory: assessment.category,
+                    relevanceReason: assessment.reason
+                };
+            })
+            .filter(s =>
+                s.relevanceCategory === 'RELEVAN' ||
+                s.relevanceCategory === 'KONTEKS'
+            );
 
     } catch (err) {
         console.warn('Penyaringan sumber gagal:', err);
         return null;
     }
 }
+
 
         async function writeArticleDraft() {
           
@@ -4946,14 +4978,18 @@ showToast(
                 populer: 'gaya populer untuk media: ringkas, naratif, tegas'
             }[style] || 'gaya blog';
 
-          const sourcesText = picked.map((s, i) =>
+       
+const sourcesText = picked.map((s, i) =>
     `[SRC-${i + 1}] ${s.authors} (${s.year}). ${s.title}. ${s.journal}.` +
     `${s.volume ? ` Volume ${s.volume}` : ''}` +
     `${s.issue ? ` (Nomor ${s.issue})` : ''}` +
     `${s.firstPage ? `, halaman ${s.firstPage}${s.lastPage ? '–' + s.lastPage : ''}` : ''}.` +
     `${s.doi ? ` https://doi.org/${s.doi}` : ''}
+Kategori relevansi: ${s.relevanceCategory || 'BELUM DINILAI'}
+Alasan penilaian: ${s.relevanceReason || 'Tidak tersedia'}
 Ringkasan abstrak: ${s.abstract}`
 ).join('\n\n');
+
 
             
 
@@ -4969,6 +5005,14 @@ ATURAN PEMERIKSAAN SUMBER:
 5. Jangan menganggap dua peristiwa memiliki fakta atau kronologi yang sama hanya karena memiliki kemiripan.
 6. Jika sumber hanya memberikan konteks umum, gunakan hanya untuk menjelaskan konteks tersebut, bukan untuk membuktikan fakta khusus.
 7. Jika tidak tersedia sumber yang cukup untuk membahas topik utama, tulis artikel secara terbatas berdasarkan bukti yang tersedia. Jangan mengisi kekosongan dengan dugaan.
+
+ATURAN KATEGORI RELEVANSI:
+- RELEVAN: sumber membahas langsung topik utama dan dapat digunakan untuk mendukung klaim yang benar-benar tercakup dalam informasi sumber.
+- KONTEKS: sumber hanya boleh digunakan untuk menjelaskan latar belakang umum yang memang dibahas oleh sumber tersebut.
+- Sumber berkategori KONTEKS dilarang digunakan untuk membuktikan fakta khusus tentang lokasi, tokoh, peristiwa, kronologi, atau objek utama artikel.
+- Jangan menganggap kategori RELEVAN sebagai jaminan bahwa seluruh isi sumber mendukung semua klaim.
+- Jika judul dan abstrak tidak cukup untuk memastikan suatu fakta, jangan menuliskan fakta tersebut sebagai kepastian.
+- Sitasi harus ditempatkan pada kalimat yang benar-benar didukung oleh sumber bersangkutan.
 
 ATURAN PENULISAN ARTIKEL:
 8. Hanya gunakan informasi yang benar-benar didukung oleh daftar sumber.
