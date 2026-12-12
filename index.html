@@ -4255,6 +4255,7 @@ Aturan Wajib:
 
 
 function renumberArticleCitations(text) {
+    if (!/\[SRC-\d+\]/i.test(text)) return text;
     const lines = String(text || '').replace(/\r/g, '').split('\n');
 
     const bibliographyIndex = lines.findIndex(line =>
@@ -4868,7 +4869,7 @@ PENTING:
                 return;
             }
             articleAgent('writer', 'done', 'Draf selesai');
-            document.getElementById('article-draft').value = draft.trim();
+            document.getElementById('article-draft').value = renumberArticleCitations(draft.trim());
             setArticleStatus('Draf siap. Periksa klaim dan daftar pustaka, lalu verifikasi DOI.');
         }
 
