@@ -4253,6 +4253,7 @@ Aturan Wajib:
             } catch (e) { showToast('Gagal menyimpan token di browser.', 'error'); }
         }
 
+
 function renumberArticleCitations(text) {
     const lines = String(text || '').replace(/\r/g, '').split('\n');
 
@@ -4270,18 +4271,18 @@ function renumberArticleCitations(text) {
     const entries = [];
     let currentEntry = null;
 
-    // Membaca semua referensi.
+    // Membaca referensi berdasarkan ID SRC.
     for (const line of bibliographyLines) {
         const trimmed = line.trim();
         if (!trimmed) continue;
 
-        const match = trimmed.match(/^(\d+)[.)]\s*(.+)$/);
+        const match = trimmed.match(/^\[SRC-(\d+)\]\s*(.+)$/i);
 
         if (match) {
             if (currentEntry) entries.push(currentEntry);
 
             currentEntry = {
-                oldNumber: Number(match[1]),
+                sourceId: Number(match[1]),
                 text: match[2]
             };
         } else if (currentEntry) {
@@ -4291,31 +4292,31 @@ function renumberArticleCitations(text) {
 
     if (currentEntry) entries.push(currentEntry);
 
-    // Menentukan nomor berdasarkan urutan sitasi pertama muncul.
+    // Menentukan nomor berdasarkan urutan pertama kali dikutip.
     const bodyText = body.join('\n');
 
-    for (const match of bodyText.matchAll(/\[(\d+)\]/g)) {
-        const oldNumber = Number(match[1]);
+    for (const match of bodyText.matchAll(/\[SRC-(\d+)\]/gi)) {
+        const sourceId = Number(match[1]);
 
-        if (!numberMap.has(oldNumber)) {
-            numberMap.set(oldNumber, numberMap.size + 1);
+        if (!numberMap.has(sourceId)) {
+            numberMap.set(sourceId, numberMap.size + 1);
         }
     }
 
-    // Mengganti nomor sitasi di dalam artikel.
-    const updatedBody = bodyText.replace(/\[(\d+)\]/g, (match, number) => {
-        const newNumber = numberMap.get(Number(number));
+    // Mengubah ID SRC menjadi nomor sitasi.
+    const updatedBody = bodyText.replace(/\[SRC-(\d+)\]/gi, (match, id) => {
+        const newNumber = numberMap.get(Number(id));
         return newNumber ? `[${newNumber}]` : match;
     });
 
-    // Menyusun ulang Daftar Pustaka sesuai urutan sitasi.
+    // Menyusun Daftar Pustaka mengikuti urutan sitasi.
     const updatedEntries = entries
-        .filter(entry => numberMap.has(entry.oldNumber))
+        .filter(entry => numberMap.has(entry.sourceId))
         .sort((a, b) =>
-            numberMap.get(a.oldNumber) - numberMap.get(b.oldNumber)
+            numberMap.get(a.sourceId) - numberMap.get(b.sourceId)
         )
         .map(entry =>
-            `${numberMap.get(entry.oldNumber)}. ${entry.text}`
+            `${numberMap.get(entry.sourceId)}. ${entry.text}`
         );
 
     return [
@@ -4326,6 +4327,7 @@ function renumberArticleCitations(text) {
         updatedEntries.join('\n\n')
     ].join('\n');
 }
+
 
       
 function articleTextToHtml(text) {
@@ -4826,29 +4828,34 @@ document.getElementById('wp-taxonomy-status').textContent =
                 populer: 'gaya populer untuk media: ringkas, naratif, tegas'
             }[style] || 'gaya blog';
 
-            const sourcesText = picked.map((s, i) =>
-                `[${i + 1}] ${s.authors} (${s.year}). ${s.title}. ${s.journal}. doi:${s.doi}\nRingkasan abstrak: ${s.abstract}`
-            ).join('\n\n');
+           const sourcesText = picked.map((s, i) =>
+    `[SRC-${i + 1}] ${s.authors} (${s.year}). ${s.title}. ${s.journal}. doi:${s.doi}
+Ringkasan abstrak: ${s.abstract}`
+).join('\n\n');
 
             
+
 const sys = `Kamu penulis artikel sejarah. Tulis dalam ${langName} dengan ${styleText}, sekitar ${len} kata.
 
 Aturan wajib:
-1. Hanya gunakan informasi dari daftar sumber. Dilarang mengarang fakta, tahun, nama, angka, atau kutipan.
-2. Setiap klaim faktual yang membutuhkan rujukan harus diberi nomor sitasi, misalnya [1] atau [1][2].
-3. Penomoran sitasi WAJIB mengikuti urutan pertama kali sumber dikutip dalam artikel, dimulai dari [1].
-4. Jika sumber yang sama dikutip kembali, gunakan nomor yang sama. Jangan memberikan nomor baru untuk sumber yang sudah pernah dikutip.
-5. Jangan sampai kutipan pertama dalam artikel menggunakan [2], [3], atau nomor lainnya. Kutipan pertama harus selalu [1].
-6. Sebelum menyusun Daftar Pustaka, periksa kembali seluruh artikel dan urutkan sumber berdasarkan urutan pertama kali muncul dalam kutipan.
-7. Daftar Pustaka harus menggunakan nomor yang sama persis dengan sitasi dalam artikel.
-8. Setiap referensi dalam Daftar Pustaka wajib ditulis sebagai item tersendiri, dipisahkan dengan satu baris kosong.
-9. Gunakan format nomor biasa seperti "1." dan jangan menggunakan format escape seperti "1\\\\.".
-10. Cantumkan nama penulis, tahun, judul artikel, nama jurnal, dan DOI lengkap dalam format https://doi.org/.
-11. Jangan memasukkan sumber yang tidak digunakan dalam kutipan artikel.
-12. Jika bukti dari sumber terbatas untuk suatu klaim, tulis itu secara jujur.
-13. Kembalikan teks artikel saja, tanpa penjelasan tambahan.
+1. Hanya gunakan informasi dari daftar sumber yang diberikan. Dilarang mengarang fakta, tahun, nama, angka, DOI, atau kutipan.
+2. Setiap klaim faktual yang membutuhkan rujukan wajib diberi penanda ID sumber, misalnya [SRC-1] atau [SRC-2].
+3. Gunakan ID SRC persis seperti yang tercantum pada daftar sumber. Jangan mengubah, menukar, atau membuat ID baru.
+4. Jika sumber yang sama dikutip kembali, gunakan ID SRC yang sama.
+5. Jangan menggunakan nomor sitasi biasa seperti [1], [2], atau [3] di dalam artikel.
+6. Pada bagian Daftar Pustaka, cantumkan hanya sumber yang benar-benar dikutip.
+7. Setiap referensi harus diawali ID yang sama dengan sitasi di artikel, misalnya [SRC-1] Nama Penulis (Tahun). Judul. Jurnal. DOI.
+8. Jangan menghilangkan sumber yang dikutip dan jangan memasukkan sumber yang tidak dikutip.
+9. Setiap referensi harus ditulis sebagai item tersendiri, dipisahkan satu baris kosong.
+10. Cantumkan nama penulis, tahun, judul artikel, nama jurnal, dan DOI hanya berdasarkan data sumber.
+11. Jika sumber tidak cukup mendukung suatu klaim, jangan membuat klaim tersebut.
+12. Kembalikan teks artikel saja, tanpa penjelasan tambahan.
 
-Pastikan penomoran sitasi dan Daftar Pustaka sudah cocok sebelum mengembalikan artikel.`;
+PENTING:
+- ID SRC adalah identitas sumber, bukan nomor sitasi akhir.
+- Jangan mengubah ID SRC menjadi angka.
+- Pastikan setiap ID yang dikutip memiliki entri di Daftar Pustaka.`;
+
 
             const user = `Topik: ${topic}\n\nDaftar sumber:\n${sourcesText}`;
 
