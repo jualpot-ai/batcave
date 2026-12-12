@@ -4747,6 +4747,7 @@ document.getElementById('wp-taxonomy-status').textContent =
                        authors: [...new Set((w.authorships || [])
     .map(a => a.author?.display_name)
     .filter(Boolean))].join(', ') || 'Tanpa penulis',
+                        authorDetails: (w.authorships || []).map(a => a.author),
                         journal: loc?.source?.display_name || 'Tanpa jurnal',
                         volume: w.biblio?.volume || '',
 issue: w.biblio?.issue || '',
