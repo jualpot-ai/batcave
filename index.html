@@ -4397,28 +4397,18 @@ if (heading) {
     blocks.push('<h2>' + escapeHtml(heading[1]) + '</h2>');
     continue;
 }
-        if (bibliography) {
-            const item = trimmed.match(/^(?:\d+)[.)]\s*(.+)$/);
 
-            if (bibliographyNewEntry || !bibliographyItems.length) {
-    bibliographyItems.push(trimmed.replace(/^(?:\d+)[.)]\s*/, ''));
-    bibliographyNewEntry = false;
-} else {
-    bibliographyItems[bibliographyItems.length - 1] += ' ' + trimmed;
-}
-            }
-            continue;
-        }
-
-        paragraph.push(trimmed.replace(/^[-*]\s+/, '• '));
+if (bibliography) {
+    if (bibliographyNewEntry || !bibliographyItems.length) {
+        bibliographyItems.push(trimmed.replace(/^(?:\d+)[.)]\s*/, ''));
+        bibliographyNewEntry = false;
+    } else {
+        bibliographyItems[bibliographyItems.length - 1] += ' ' + trimmed;
     }
-
-    flushParagraph();
-    flushBibliography();
-
-    return blocks.join('\n');
+    continue;
 }
 
+paragraph.push(trimmed.replace(/^[-*]\s+/, '• '));
 
         async function publishArticleToWordPress() {
             const title = document.getElementById('wp-post-title').value.trim();
