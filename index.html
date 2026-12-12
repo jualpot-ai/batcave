@@ -4820,11 +4820,122 @@ lastPage: w.biblio?.last_page || '',
             return articleSources.filter((s, i) => document.getElementById(`src-${i}`)?.checked);
         }
 
-        async function writeArticleDraft() {
-            const picked = getSelectedArticleSources();
-            if (!picked.length) { showToast('Pilih minimal satu sumber.', 'warn'); return; }
+        
+async function filterArticleSources(topic, sources) {
+    const systemPrompt = `Kamu adalah pemeriksa relevansi sumber sejarah.
 
-            const topic = document.getElementById('article-topic').value.trim();
+Tugas:
+Periksa setiap sumber berdasarkan judul dan abstraknya terhadap topik artikel.
+
+Kategori:
+- RELEVAN: membahas langsung topik, peristiwa, tokoh, tempat, atau periode yang menjadi fokus.
+- KONTEKS: memberikan latar belakang yang benar-benar berkaitan, tetapi bukan bukti langsung.
+- TIDAK RELEVAN: tidak memiliki hubungan yang cukup dengan topik.
+
+Aturan:
+1. Jangan menyimpulkan relevansi hanya karena ada kemiripan kata.
+2. Perhatikan kesesuaian peristiwa, lokasi, tokoh, dan periode.
+3. Jangan menganggap peristiwa berbeda sebagai peristiwa yang sama.
+4. Pertahankan ID SRC persis seperti yang diberikan.
+5. Jangan mengubah atau membuat ID baru.
+6. Kembalikan JSON saja dengan format:
+{"results":[{"id":"SRC-1","category":"RELEVAN","reason":"Alasan singkat"}]}`;
+
+    const userPrompt = `TOPIK ARTIKEL:
+${topic}
+
+DAFTAR SUMBER:
+${sources.map((s, i) =>
+    `ID: SRC-${i + 1}
+Judul: ${s.title}
+Tahun: ${s.year}
+Abstrak: ${s.abstract}`
+).join('\n\n')}`;
+
+    const result = await callAgentLLM(
+        'writer',
+        systemPrompt,
+        userPrompt
+    );
+
+    if (!result) return null;
+
+    try {
+        const cleaned = result
+            .replace(/```json/gi, '')
+            .replace(/```/g, '')
+            .trim();
+
+        const parsed = JSON.parse(cleaned);
+
+        if (!Array.isArray(parsed.results)) return null;
+
+        const validIds = new Set(
+            sources.map((s, i) => `SRC-${i + 1}`)
+        );
+
+        const categories = new Map();
+
+        parsed.results.forEach(item => {
+            if (
+                validIds.has(item.id) &&
+                ['RELEVAN', 'KONTEKS', 'TIDAK RELEVAN'].includes(item.category)
+            ) {
+                categories.set(item.id, item.category);
+            }
+        });
+
+        if (categories.size !== sources.length) return null;
+
+        return sources.filter((s, i) => {
+            const category = categories.get(`SRC-${i + 1}`);
+            return category === 'RELEVAN' || category === 'KONTEKS';
+        });
+
+    } catch (err) {
+        console.warn('Penyaringan sumber gagal:', err);
+        return null;
+    }
+}
+
+        async function writeArticleDraft() {
+          
+let picked = getSelectedArticleSources();
+
+if (!picked.length) {
+    showToast('Pilih minimal satu sumber.', 'warn');
+    return;
+}
+
+const topic = document.getElementById('article-topic').value.trim();
+
+if (!topic) {
+    showToast('Masukkan topik artikel terlebih dahulu.', 'warn');
+    return;
+}
+
+showToast('Memeriksa relevansi sumber...', 'info');
+
+const filteredSources = await filterArticleSources(topic, picked);
+
+if (!filteredSources) {
+    showToast('Pemeriksaan sumber gagal. Draf tidak dibuat.', 'error');
+    return;
+}
+
+if (!filteredSources.length) {
+    showToast('Tidak ada sumber yang relevan.', 'warn');
+    return;
+}
+
+picked = filteredSources;
+
+showToast(
+    `${picked.length} sumber lolos pemeriksaan.`,
+    'success'
+);
+
+
             const lang = document.getElementById('article-lang').value;
             const style = document.getElementById('article-style').value;
             const len = document.getElementById('article-length').value;
@@ -4910,8 +5021,32 @@ PENTING:
         }
 
         async function verifyArticleDois() {
-            const picked = getSelectedArticleSources();
-            if (!picked.length) { showToast('Pilih sumber dulu.', 'warn'); return; }
+           let picked = getSelectedArticleSources();
+if (!picked.length) {
+    showToast('Pilih minimal satu sumber.', 'warn');
+    return;
+}
+
+showToast('Memeriksa relevansi sumber...', 'info');
+
+const filteredSources = await filterArticleSources(topic, picked);
+
+if (!filteredSources) {
+    showToast('Pemeriksaan sumber gagal. Draf tidak dibuat.', 'error');
+    return;
+}
+
+if (!filteredSources.length) {
+    showToast('Tidak ada sumber yang relevan.', 'warn');
+    return;
+}
+
+picked = filteredSources;
+
+showToast(
+    `${picked.length} dari sumber terpilih lolos pemeriksaan.`,
+    'success'
+);
 
             articleAgent('producer', 'typing', 'Verifikasi DOI lewat Crossref...');
             setArticleStatus('Memverifikasi DOI lewat Crossref...');
