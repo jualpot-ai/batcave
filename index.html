@@ -4294,24 +4294,25 @@ function articleTextToHtml(text) {
             continue;
         }
 
-        const heading = trimmed.match(/^#{1,3}\s+(.+)$/);
+        const headingText = trimmed.replace(/^#{1,3}\s+/, '').replace(/:$/, '');
+       
 
-        if (heading) {
-            flushParagraph();
-            flushBibliography();
-            bibliography = false;
-            blocks.push('<h2>' + escapeHtml(heading[1]) + '</h2>');
-            continue;
-        }
+       if (/^(Daftar Pustaka|Referensi|Bibliografi)$/i.test(headingText)) {
+    flushParagraph();
+    flushBibliography();
+    bibliography = true;
+    blocks.push('<h2>' + escapeHtml(headingText) + '</h2>');
+    continue;
+}
+const heading = trimmed.match(/^#{1,3}\s+(.+)$/);
 
-        if (/^(Daftar Pustaka|Referensi|Bibliografi)\s*:?$/i.test(trimmed)) {
-            flushParagraph();
-            flushBibliography();
-            bibliography = true;
-            blocks.push('<h2>' + escapeHtml(trimmed.replace(/:$/, '')) + '</h2>');
-            continue;
-        }
-
+if (heading) {
+    flushParagraph();
+    flushBibliography();
+    bibliography = false;
+    blocks.push('<h2>' + escapeHtml(heading[1]) + '</h2>');
+    continue;
+}
         if (bibliography) {
             const item = trimmed.match(/^(?:\d+)[.)]\s*(.+)$/);
 
