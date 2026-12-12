@@ -567,29 +567,62 @@
                     </div>
                 </div>
 
-                <label class="flex items-center gap-2 text-xs text-slate-200 cursor-pointer">
-                    <input id="article-trusted-only" type="checkbox" checked onchange="renderArticleSources()" class="accent-fuchsia-400">
-                    Hanya tampilkan SINTA 1–2, DOAJ, atau Scopus/WoS
-                </label>
-
-                <div class="flex flex-wrap gap-2">
-                    <button onclick="runArticleTask(searchArticleSources)" class="px-4 py-2 rounded-xl bg-fuchsia-500 hover:bg-fuchsia-400 text-slate-950 font-bold text-xs">1. Cari Sumber</button>
-                    <button onclick="runArticleTask(writeArticleDraft)" class="px-4 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold text-xs">2. Tulis Draf</button>
-                    <button onclick="runArticleTask(verifyArticleDois)" class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs">3. Verifikasi DOI</button>
-                    <button onclick="copyArticleDraft()" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs text-slate-200">Salin Draf</button>
+                <div class="rounded-xl bg-slate-900/80 border border-slate-700/80 p-3 space-y-2.5">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <label class="flex items-center gap-2 text-xs text-slate-200 cursor-pointer">
+                            <input id="article-trusted-only" type="checkbox" checked onchange="renderArticleSources()" class="accent-fuchsia-400">
+                            <span>Hanya tampilkan jurnal terstandar <strong>SINTA 1, SINTA 2, atau Scopus</strong></span>
+                        </label>
+                        <label class="flex items-center gap-1.5 text-[11px] text-slate-400 cursor-pointer">
+                            <input id="article-show-irrelevant" type="checkbox" checked onchange="renderArticleSources()" class="accent-rose-400">
+                            <span>Tampilkan sumber Tidak Relevan (terkunci)</span>
+                        </label>
+                    </div>
+                    <details class="rounded-lg bg-slate-950/80 border border-slate-800 px-3 py-2 text-[11px] text-slate-300">
+                        <summary class="cursor-pointer font-semibold text-fuchsia-300 select-none">⚙️ Registri Indeks Jurnal Kustom (SINTA 1 / SINTA 2 / Scopus)</summary>
+                        <p class="text-[10px] text-slate-400 mt-1.5 leading-relaxed">
+                            Status indeks diperiksa melalui metadata penuh OpenAlex (<code>/sources</code>), Crossref, dan registri di bawah. Tambahkan jurnal SINTA 1, SINTA 2, atau Scopus yang sudah Anda verifikasi (satu per baris, format: <code>ISSN|Nama Jurnal|SINTA 1</code>, <code>ISSN|Nama Jurnal|SINTA 2</code>, atau <code>ISSN|Nama Jurnal|Scopus</code>). ISSN boleh dikosongkan jika hanya memakai nama jurnal (contoh: <code>|Paramita: Historical Studies Journal|SINTA 1</code>).
+                        </p>
+                        <textarea id="article-journal-registry" rows="4" placeholder="0854-0039|Paramita: Historical Studies Journal|SINTA 1&#10;2502-7166|Jurnal Sejarah|SINTA 2" class="w-full mt-2 bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-2 text-[11px] text-slate-200 mono"></textarea>
+                        <div class="flex flex-wrap items-center gap-2 mt-2">
+                            <button type="button" onclick="saveCustomJournalRegistry()" class="px-3 py-1.5 rounded-lg bg-fuchsia-500/20 hover:bg-fuchsia-500/30 border border-fuchsia-400/40 text-fuchsia-200 font-semibold text-[11px]">Simpan Registri &amp; Klasifikasi Ulang</button>
+                            <span id="article-registry-status" class="text-[10px] text-slate-400"></span>
+                        </div>
+                    </details>
                 </div>
 
-                <div id="article-status" class="text-[11px] text-slate-400"></div>
-                <div id="article-sources" class="space-y-1.5 max-h-56 overflow-y-auto"></div>
-                <textarea id="article-draft" rows="14" placeholder="Draf artikel muncul di sini. Periksa klaim dan daftar pustaka sebelum dipakai." class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-200 leading-relaxed"></textarea>
-                
-<div id="article-verification-report" class="hidden mt-3 p-3 rounded-xl border border-slate-700 bg-slate-900 text-sm">
-    <div class="font-semibold text-slate-200 mb-2">
-        Laporan Pemeriksaan Artikel
-    </div>
-    <div id="article-verification-results" class="space-y-2 text-slate-300"></div>
-</div>
+                <div class="flex flex-wrap gap-2">
+                    <button onclick="runArticleTask(searchArticleSources)" class="px-3.5 py-2 rounded-xl bg-fuchsia-500 hover:bg-fuchsia-400 text-slate-950 font-bold text-xs">1. Cari Sumber</button>
+                    <button onclick="runArticleTask(evaluateArticleSourcesRelevance)" class="px-3.5 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold text-xs">2. Nilai Relevansi</button>
+                    <button onclick="runArticleTask(writeArticleDraft)" class="px-3.5 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold text-xs">3. Tulis Draf</button>
+                    <button onclick="runArticleTask(verifyArticleDois)" class="px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs">4. Verifikasi DOI</button>
+                    <button onclick="runArticleTask(runFullArticleAudit)" class="px-3.5 py-2 rounded-xl bg-indigo-400 hover:bg-indigo-300 text-slate-950 font-bold text-xs">5. Periksa Artikel</button>
+                    <button onclick="copyArticleDraft()" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs text-slate-200">Salin Draf</button>
+                </div>
 
+                <div id="article-status" class="text-[11px] text-slate-300"></div>
+                <div id="article-source-summary" class="hidden flex flex-wrap gap-1.5 text-[10px]"></div>
+                <div id="article-sources" class="space-y-2 max-h-72 overflow-y-auto pr-1"></div>
+
+                <div class="space-y-1">
+                    <div class="flex items-center justify-between text-[11px] text-slate-400">
+                        <label for="article-draft" class="font-semibold text-slate-300">Editor Draf Artikel</label>
+                        <span id="article-word-count" class="mono text-[10px] text-slate-400">0 kata</span>
+                    </div>
+                    <textarea id="article-draft" rows="14" oninput="updateArticleWordCount()" placeholder="Draf artikel muncul di sini. Periksa klaim, sitasi, dan daftar pustaka APA 7 sebelum dipakai." class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-200 leading-relaxed"></textarea>
+                </div>
+
+                <div id="article-verification-report" class="hidden mt-3 p-3.5 rounded-xl border border-slate-700 bg-slate-900/95 text-xs space-y-2.5">
+                    <div class="flex items-center justify-between gap-2">
+                        <div class="font-bold text-slate-100">📋 Laporan Pemeriksaan Otomatis Artikel</div>
+                        <span id="article-verification-badge" class="px-2 py-0.5 rounded-full text-[10px] font-bold"></span>
+                    </div>
+                    <div id="article-verification-results" class="space-y-2 text-slate-300"></div>
+                    <div id="article-claim-audit-box" class="hidden pt-2 border-t border-slate-700/80 space-y-1.5">
+                        <div class="font-semibold text-cyan-300 text-[11px]">🔎 Pemeriksaan Klaim terhadap Teks Lengkap Sumber</div>
+                        <div id="article-claim-audit-results" class="space-y-1.5 text-[11px] text-slate-300"></div>
+                    </div>
+                </div>
 
                 <div class="rounded-xl bg-slate-900/80 border border-emerald-500/30 p-3.5 space-y-3">
                     <div>
@@ -4156,7 +4189,10 @@ Aturan Wajib:
         const IMAGE_AGENT_ENDPOINT = 'https://sejarah.jualpot.workers.dev/';
         const WORDPRESS_PUBLISH_ENDPOINT = 'https://pelajaransejarah.com/batcave-api/publish_api_v2.php';
         let currentWordPressPostId = null;
-        const TRUSTED_TIERS = ['SINTA 1-2', 'DOAJ', 'Scopus/WoS'];
+        const STORAGE_KEY_JOURNAL_REGISTRY = 'batcave_journal_index_registry_v1';
+        const PRIORITY_INDEX_TIERS = ['SINTA 1', 'SINTA 2', 'Scopus'];
+        const TRUSTED_TIERS = PRIORITY_INDEX_TIERS;
+        let lastDraftContext = null;
         let articleSources = [];
         let generatedArticleImage = null;
 
@@ -4262,71 +4298,233 @@ Aturan Wajib:
         }
 
 
-function renumberArticleCitations(text) {
-    if (!/\[SRC-\d+\]/i.test(text)) return text;
-    const lines = String(text || '').replace(/\r/g, '').split('\n');
+const INSTITUTIONAL_AUTHOR_PATTERN = /\b(universitas|university|institut|institute|kementerian|ministry|departemen|department|badan|lembaga|pusat|center|centre|museum|arsip|archive|perpustakaan|library|komite|committee|asosiasi|association|society|foundation|yayasan|balai|direktorat|organisasi|organization|unesco|bps|lipi|brin)\b/i;
 
-    const bibliographyIndex = lines.findIndex(line =>
-        /^(?:#{1,3}\s*)?(Daftar Pustaka|Referensi|Bibliografi)\s*:?\s*$/i.test(line.trim())
-    );
+function isValidDoiFormat(doi) {
+    if (!doi) return false;
+    const clean = String(doi).trim().replace(/^https?:\/\/(?:dx\.)?doi\.org\//i, '');
+    return /^10\.\d{4,9}\/[-._;()/:A-Z0-9]+$/i.test(clean) && !/10\.xxxx|example|placeholder/i.test(clean);
+}
 
-    if (bibliographyIndex === -1) return text;
+function normalizeDoi(doi) {
+    const clean = String(doi || '').trim().replace(/^https?:\/\/(?:dx\.)?doi\.org\//i, '').replace(/[.,;]+$/, '');
+    return isValidDoiFormat(clean) ? clean : '';
+}
 
-    const body = lines.slice(0, bibliographyIndex);
-    const heading = lines[bibliographyIndex];
-    const bibliographyLines = lines.slice(bibliographyIndex + 1);
+function formatSingleApa7Author(rawName) {
+    const name = String(rawName || '').replace(/\s+/g, ' ').trim();
+    if (!name) return '';
+    if (INSTITUTIONAL_AUTHOR_PATTERN.test(name)) return name;
+    if (name.includes(',')) {
+        const [lastPart, restPart] = name.split(',').map(s => s.trim());
+        if (!restPart) return lastPart;
+        const initials = restPart
+            .split(/[\s-]+/)
+            .filter(Boolean)
+            .map(part => part.replace(/\./g, '')[0])
+            .filter(Boolean)
+            .map(ch => `${ch.toUpperCase()}.`)
+            .join(' ');
+        return initials ? `${lastPart}, ${initials}` : lastPart;
+    }
+    const parts = name.split(' ').filter(Boolean);
+    if (parts.length === 1) return parts[0];
+    const particles = new Set(['van', 'von', 'de', 'del', 'della', 'der', 'den', 'ten', 'ter', 'al', 'el', 'bin', 'binti', 'la', 'le']);
+    let surnameStart = parts.length - 1;
+    while (surnameStart > 1 && particles.has(parts[surnameStart - 1].toLowerCase())) {
+        surnameStart--;
+    }
+    const surname = parts.slice(surnameStart).join(' ');
+    const givenParts = parts.slice(0, surnameStart);
+    const initials = givenParts
+        .map(part => part.replace(/\./g, '')[0])
+        .filter(Boolean)
+        .map(ch => `${ch.toUpperCase()}.`)
+        .join(' ');
+    return initials ? `${surname}, ${initials}` : surname;
+}
 
-    const numberMap = new Map();
-    const entries = [];
-    let currentEntry = null;
-
-    // Membaca referensi berdasarkan ID SRC.
-    for (const line of bibliographyLines) {
-        const trimmed = line.trim();
-        if (!trimmed) continue;
-
-        const match = trimmed.match(/^\[SRC-(\d+)\]\s*(.+)$/i);
-
-        if (match) {
-            if (currentEntry) entries.push(currentEntry);
-
-            currentEntry = {
-                sourceId: Number(match[1]),
-                text: match[2]
-            };
-        } else if (currentEntry) {
-            currentEntry.text += ' ' + trimmed;
-        }
+function formatApa7Authors(source) {
+    let rawAuthors = [];
+    if (Array.isArray(source.authorDetails) && source.authorDetails.length > 0) {
+        rawAuthors = [...new Set(
+            source.authorDetails
+                .map(a => (typeof a === 'string' ? a : (a?.display_name || '')))
+                .map(s => s.trim())
+                .filter(Boolean)
+        )];
+    } else if (source.authors && source.authors !== 'Tanpa penulis') {
+        rawAuthors = [...new Set(
+            String(source.authors)
+                .split(/;\s*|,\s+(?=[A-Z])/)
+                .map(s => s.trim())
+                .filter(Boolean)
+        )];
     }
 
-    if (currentEntry) entries.push(currentEntry);
+    const formatted = rawAuthors.map(formatSingleApa7Author).filter(Boolean);
+    if (formatted.length === 0) return '';
+    if (formatted.length === 1) return formatted[0];
+    if (formatted.length === 2) return `${formatted[0]}, & ${formatted[1]}`;
+    if (formatted.length <= 20) {
+        return `${formatted.slice(0, -1).join(', ')}, & ${formatted[formatted.length - 1]}`;
+    }
+    return `${formatted.slice(0, 19).join(', ')}, ... ${formatted[formatted.length - 1]}`;
+}
 
-    // Menentukan nomor berdasarkan urutan pertama kali dikutip.
-    const bodyText = body.join('\n');
+function formatApa7Reference(source, lang = 'id') {
+    const authors = formatApa7Authors(source);
+    const yearVal = source.year && /^\d{4}$/.test(String(source.year).trim())
+        ? String(source.year).trim()
+        : (lang === 'en' ? 'n.d.' : 't.t.');
+    const rawTitle = String(source.title || '(tanpa judul)').replace(/\s+/g, ' ').trim();
+    const title = /[.?!]$/.test(rawTitle) ? rawTitle : `${rawTitle}.`;
+    const journal = String(source.journal || '').replace(/\s+/g, ' ').trim();
+    const volume = String(source.volume || '').trim();
+    const issue = String(source.issue || '').trim();
+    const firstPage = String(source.firstPage || '').trim();
+    const lastPage = String(source.lastPage || '').trim();
+    const pageRange = firstPage
+        ? (lastPage && lastPage !== firstPage ? `${firstPage}–${lastPage}` : firstPage)
+        : '';
+    const cleanDoi = normalizeDoi(source.doi);
 
+    let sourceSegment = '';
+    if (journal && journal !== 'Tanpa jurnal') {
+        sourceSegment = `*${journal}*`;
+        if (volume) {
+            sourceSegment += `, *${volume}*`;
+            if (issue) sourceSegment += `(${issue})`;
+        } else if (issue) {
+            sourceSegment += ` (${issue})`;
+        }
+        if (pageRange) {
+            sourceSegment += `, ${pageRange}`;
+        }
+        sourceSegment += '.';
+    }
+
+    const parts = [];
+    if (authors) {
+        const cleanAuthor = authors.endsWith('.') ? authors : `${authors}.`;
+        parts.push(`${cleanAuthor} (${yearVal}). ${title}`);
+    } else {
+        parts.push(`${title} (${yearVal}).`);
+    }
+    if (sourceSegment) parts.push(sourceSegment);
+    if (cleanDoi) parts.push(`https://doi.org/${cleanDoi}`);
+    return parts.join(' ').replace(/\s+/g, ' ').trim();
+}
+
+function expandGroupedSrcTags(text) {
+    return String(text || '').replace(/\[(SRC-\d+(?:\s*[,;]\s*SRC-\d+)+)\]/gi, (_, inner) => {
+        const ids = inner.match(/SRC-\d+/gi) || [];
+        return ids.map(id => `[${id.toUpperCase()}]`).join('');
+    });
+}
+
+function splitArticleBodyAndBibliography(text) {
+    const lines = String(text || '').replace(/\r/g, '').split('\n');
+    const bibliographyIndex = lines.findIndex(line =>
+        /^(?:#{1,3}\s*)?(?:\*\*)?(Daftar Pustaka|Referensi|Bibliografi|References)(?:\*\*)?\s*:?\s*$/i.test(line.trim())
+    );
+    if (bibliographyIndex === -1) {
+        return {
+            hasBibliography: false,
+            heading: '## Daftar Pustaka',
+            bodyLines: lines,
+            bibliographyLines: []
+        };
+    }
+    return {
+        hasBibliography: true,
+        heading: lines[bibliographyIndex].trim() || '## Daftar Pustaka',
+        bodyLines: lines.slice(0, bibliographyIndex),
+        bibliographyLines: lines.slice(bibliographyIndex + 1)
+    };
+}
+
+function renumberArticleCitations(text, sourceMap = null, lang = 'id') {
+    const normalizedText = expandGroupedSrcTags(text);
+    const hasSrcTags = /\[SRC-\d+\]/i.test(normalizedText);
+
+    if (!hasSrcTags) {
+        return normalizedText;
+    }
+
+    const { hasBibliography, heading, bodyLines, bibliographyLines } = splitArticleBodyAndBibliography(normalizedText);
+    const bodyText = bodyLines.join('\n').trimEnd();
+
+    const numberMap = new Map();
+    const unknownSrcIds = new Set();
+
+    // Tentukan nomor sitasi ketat mengikuti urutan kemunculan pertama di badan artikel.
     for (const match of bodyText.matchAll(/\[SRC-(\d+)\]/gi)) {
         const sourceId = Number(match[1]);
-
+        if (sourceMap && !sourceMap.has(sourceId)) {
+            unknownSrcIds.add(sourceId);
+            continue;
+        }
         if (!numberMap.has(sourceId)) {
             numberMap.set(sourceId, numberMap.size + 1);
         }
     }
 
-    // Mengubah ID SRC menjadi nomor sitasi.
-    const updatedBody = bodyText.replace(/\[SRC-(\d+)\]/gi, (match, id) => {
-        const newNumber = numberMap.get(Number(id));
-        return newNumber ? `[${newNumber}]` : match;
+    const updatedBody = bodyText.replace(/\[SRC-(\d+)\]/gi, (match, idStr) => {
+        const sourceId = Number(idStr);
+        const newNumber = numberMap.get(sourceId);
+        if (newNumber) return `[${newNumber}]`;
+        return unknownSrcIds.has(sourceId) ? `[SRC-${sourceId}?]` : match;
     });
 
-    // Menyusun Daftar Pustaka mengikuti urutan sitasi.
+    // Jika sourceMap tersedia (metadata terverifikasi), susun Daftar Pustaka APA 7 secara deterministik.
+    if (sourceMap && sourceMap.size > 0) {
+        const orderedCited = [...numberMap.entries()]
+            .sort((a, b) => a[1] - b[1])
+            .map(([sourceId, num]) => {
+                const src = sourceMap.get(sourceId);
+                return `${num}. ${formatApa7Reference(src, lang)}`;
+            });
+
+        const finalHeading = /^#{1,3}\s+/.test(heading)
+            ? heading
+            : `## ${heading.replace(/:$/, '') || 'Daftar Pustaka'}`;
+
+        if (orderedCited.length === 0) {
+            return `${updatedBody}\n\n${finalHeading}\n`;
+        }
+
+        return [
+            updatedBody,
+            '',
+            finalHeading,
+            '',
+            orderedCited.join('\n\n')
+        ].join('\n');
+    }
+
+    if (!hasBibliography) return updatedBody;
+
+    // Fallback jika dipanggil tanpa sourceMap: baca entri [SRC-n] yang ada di daftar pustaka teks.
+    const entries = [];
+    let currentEntry = null;
+    for (const line of bibliographyLines) {
+        const trimmed = line.trim();
+        if (!trimmed) continue;
+        const match = trimmed.match(/^\[SRC-(\d+)\]\s*(.+)$/i);
+        if (match) {
+            if (currentEntry) entries.push(currentEntry);
+            currentEntry = { sourceId: Number(match[1]), text: match[2] };
+        } else if (currentEntry) {
+            currentEntry.text += ' ' + trimmed;
+        }
+    }
+    if (currentEntry) entries.push(currentEntry);
+
     const updatedEntries = entries
         .filter(entry => numberMap.has(entry.sourceId))
-        .sort((a, b) =>
-            numberMap.get(a.sourceId) - numberMap.get(b.sourceId)
-        )
-        .map(entry =>
-            `${numberMap.get(entry.sourceId)}. ${entry.text}`
-        );
+        .sort((a, b) => numberMap.get(a.sourceId) - numberMap.get(b.sourceId))
+        .map(entry => `${numberMap.get(entry.sourceId)}. ${entry.text}`);
 
     return [
         updatedBody,
@@ -4337,135 +4535,306 @@ function renumberArticleCitations(text) {
     ].join('\n');
 }
 
-function verifyArticleCitations(text) {
-    const lines = String(text || '').replace(/\r/g, '').split('\n');
+function verifyArticleCitations(text, draftContext = lastDraftContext) {
+    const { hasBibliography, bodyLines, bibliographyLines } = splitArticleBodyAndBibliography(text);
+    const bodyText = bodyLines.join('\n');
 
-    const bibliographyIndex = lines.findIndex(line =>
-        /^(?:#{1,3}\s*)?(Daftar Pustaka|Referensi|Bibliografi)\s*:?\s*$/i.test(line.trim())
-    );
+    const citationSequence = [];
+    for (const match of bodyText.matchAll(/\[(\d+)\]/g)) {
+        citationSequence.push(Number(match[1]));
+    }
+    const straySrcTags = [...new Set([...bodyText.matchAll(/\[(SRC-\d+\??)\]/gi)].map(m => m[1]))];
+    const citations = new Set(citationSequence);
 
-    const body = bibliographyIndex === -1
-        ? lines
-        : lines.slice(0, bibliographyIndex);
-
-    const bibliography = bibliographyIndex === -1
-        ? []
-        : lines.slice(bibliographyIndex + 1);
-
-    const citations = new Set(
-        [...body.join('\n').matchAll(/\[(\d+)\]/g)]
-            .map(match => Number(match[1]))
-    );
+    // Periksa urutan kemunculan pertama sitasi (harus 1, 2, 3, ... secara berurutan).
+    const firstOrderSeen = [];
+    const seenInOrder = new Set();
+    for (const num of citationSequence) {
+        if (!seenInOrder.has(num)) {
+            seenInOrder.add(num);
+            firstOrderSeen.push(num);
+        }
+    }
+    const orderIssues = [];
+    firstOrderSeen.forEach((num, idx) => {
+        const expected = idx + 1;
+        if (num !== expected) {
+            orderIssues.push(`Kemunculan ke-${idx + 1} adalah [${num}] (seharusnya [${expected}])`);
+        }
+    });
 
     const references = [];
+    const refEntries = new Map();
     const seen = new Set();
     const duplicates = new Set();
 
-    for (const line of bibliography) {
+    for (const line of bibliographyLines) {
         const match = line.trim().match(/^(\d+)[.)]\s+(.+)$/);
-
         if (!match) continue;
-
         const number = Number(match[1]);
-
         if (seen.has(number)) {
             duplicates.add(number);
         }
-
         seen.add(number);
         references.push(number);
+        if (!refEntries.has(number)) {
+            refEntries.set(number, match[2].trim());
+        }
     }
 
-    const missingReferences = [...citations].filter(
-        number => !seen.has(number)
-    );
+    const isBibliographyEmpty = !hasBibliography || references.length === 0;
+    const missingReferences = [...citations].filter(number => !seen.has(number));
+    const unusedReferences = references.filter(number => !citations.has(number));
 
-    const unusedReferences = references.filter(
-        number => !citations.has(number)
-    );
+    // Periksa format APA 7 & integritas DOI pada setiap entri Daftar Pustaka.
+    const apaDoiIssues = [];
+    const knownDois = new Set(articleSources.map(s => normalizeDoi(s.doi)).filter(Boolean));
+    for (const [num, entryText] of refEntries.entries()) {
+        if (!/\((\d{4}|n\.d\.|t\.t\.|s\.a\.)\)\./i.test(entryText)) {
+            apaDoiIssues.push(`Ref [${num}]: format tahun APA 7 tidak lengkap (contoh: (2022).)`);
+        }
+        const doiMatches = [...entryText.matchAll(/https?:\/\/(?:dx\.)?doi\.org\/([^\s),]+)/gi)];
+        for (const dm of doiMatches) {
+            const rawDoi = dm[1].replace(/[.,;]+$/, '');
+            if (!isValidDoiFormat(rawDoi)) {
+                apaDoiIssues.push(`Ref [${num}]: format DOI tidak valid (${rawDoi})`);
+            } else if (knownDois.size > 0 && !knownDois.has(normalizeDoi(rawDoi))) {
+                apaDoiIssues.push(`Ref [${num}]: DOI tidak cocok dengan hasil pencarian OpenAlex (${rawDoi})`);
+            }
+        }
+        if (/\bdoi:\s*10\./i.test(entryText) && doiMatches.length === 0) {
+            apaDoiIssues.push(`Ref [${num}]: DOI sebaiknya ditulis sebagai tautan lengkap https://doi.org/... sesuai APA 7`);
+        }
+    }
+
+    // Periksa potensi penyalahgunaan sumber KONTEKS untuk klaim spesifik & tahun yang tidak terlacak.
+    const contextWarnings = [];
+    const ungroundedYearWarnings = [];
+    if (draftContext && draftContext.numberToSource instanceof Map && draftContext.numberToSource.size > 0) {
+        const sentences = bodyText
+            .replace(/\n+/g, ' ')
+            .split(/(?<=[.!?])\s+/)
+            .map(s => s.trim())
+            .filter(Boolean);
+
+        const sourceYearCorpus = [...draftContext.numberToSource.values()]
+            .map(s => `${s.year || ''} ${s.title || ''} ${s.abstract || ''} ${s.fullText || ''}`)
+            .join(' ');
+        const allowedYears = new Set([...sourceYearCorpus.matchAll(/\b(1[0-9]{3}|20[0-2][0-9])\b/g)].map(m => m[1]));
+
+        const bodyYears = [...new Set([...bodyText.matchAll(/\b(1[0-9]{3}|20[0-2][0-9])\b/g)].map(m => m[1]))];
+        for (const yr of bodyYears) {
+            if (!allowedYears.has(yr)) {
+                ungroundedYearWarnings.push(yr);
+            }
+        }
+
+        for (const sentence of sentences) {
+            const citedNums = [...sentence.matchAll(/\[(\d+)\]/g)].map(m => Number(m[1]));
+            if (!citedNums.length) continue;
+            const citedObjs = citedNums.map(n => draftContext.numberToSource.get(n)).filter(Boolean);
+            const allContextOnly = citedObjs.length > 0 && citedObjs.every(s => s.relevanceCategory === 'KONTEKS');
+            const hasSpecificFactSignal = /\b(1[0-9]{3}|20[0-2][0-9])\b|\b\d{2,}(?:[.,]\d+)?\s*(%|persen|orang|jiwa|ton|hektar|gulden|rupiah|km)\b/i.test(sentence);
+            if (allContextOnly && hasSpecificFactSignal) {
+                contextWarnings.push(`Kalimat memakai sumber KONTEKS saja (${citedNums.map(n => `[${n}]`).join(', ')}) untuk angka/tahun spesifik: "${sentence.slice(0, 95)}..."`);
+            }
+        }
+    }
+
+    const totalCitations = citations.size;
+    const totalReferences = references.length;
+    const hasBlockingError =
+        !hasBibliography ||
+        isBibliographyEmpty ||
+        straySrcTags.length > 0 ||
+        missingReferences.length > 0 ||
+        unusedReferences.length > 0 ||
+        duplicates.size > 0 ||
+        orderIssues.length > 0;
 
     return {
-        hasBibliography: bibliographyIndex !== -1,
+        hasBibliography,
+        isBibliographyEmpty,
+        totalCitations,
+        totalReferences,
+        straySrcTags,
         missingReferences,
         unusedReferences,
         duplicates: [...duplicates],
-        isValid:
-            bibliographyIndex !== -1 &&
-            missingReferences.length === 0 &&
-            unusedReferences.length === 0 &&
-            duplicates.size === 0
+        orderIssues,
+        apaDoiIssues,
+        contextWarnings,
+        ungroundedYearWarnings,
+        isValid: !hasBlockingError && apaDoiIssues.length === 0 && contextWarnings.length === 0
     };
 }
 
-
-function displayArticleVerification(report) {
+function displayArticleVerification(report, claimAudit = null) {
     const container = document.getElementById('article-verification-report');
     const results = document.getElementById('article-verification-results');
+    const badge = document.getElementById('article-verification-badge');
+    const claimBox = document.getElementById('article-claim-audit-box');
+    const claimResults = document.getElementById('article-claim-audit-results');
 
     if (!container || !results) return;
 
     container.classList.remove('hidden');
     results.innerHTML = '';
 
+    if (badge) {
+        if (report.isBibliographyEmpty) {
+            badge.textContent = 'PERINGATAN: DAFTAR PUSTAKA KOSONG';
+            badge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-500/20 text-rose-300 border border-rose-400/40';
+        } else if (report.isValid) {
+            badge.textContent = 'LOLOS PEMERIKSAAN';
+            badge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-400/40';
+        } else {
+            badge.textContent = 'PERLU DIPERIKSA';
+            badge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/20 text-amber-300 border border-amber-400/40';
+        }
+    }
+
+    if (report.isBibliographyEmpty) {
+        const alertBanner = document.createElement('div');
+        alertBanner.className = 'p-2.5 rounded-lg bg-rose-500/15 border border-rose-400/40 text-rose-200 text-[11px] font-semibold';
+        alertBanner.textContent = !report.hasBibliography
+            ? '⚠️ Peringatan: Bagian Daftar Pustaka tidak ditemukan di artikel. Artikel sejarah wajib memiliki daftar pustaka yang valid.'
+            : '⚠️ Peringatan: Bagian Daftar Pustaka ada tetapi masih kosong (0 referensi). Periksa kembali sitasi dan sumber sebelum dipakai.';
+        results.appendChild(alertBanner);
+    }
+
     const checks = [
         {
-            label: 'Sitasi tanpa referensi',
-            items: report.missingReferences,
+            label: 'Ringkasan sitasi & referensi',
+            items: [],
+            customText: `${report.totalCitations} sitasi unik • ${report.totalReferences} entri daftar pustaka`,
+            passed: report.totalCitations > 0 && report.totalReferences > 0
+        },
+        {
+            label: 'Urutan sitasi (kemunculan pertama)',
+            items: report.orderIssues,
+            empty: 'Berurutan [1], [2], ...'
+        },
+        {
+            label: 'Sitasi tanpa referensi (hilang)',
+            items: [...report.missingReferences.map(n => `[${n}]`), ...report.straySrcTags.map(t => `[${t}]`)],
             empty: 'Tidak ditemukan'
         },
         {
-            label: 'Referensi tidak dikutip',
-            items: report.unusedReferences,
+            label: 'Referensi tidak dikutip (tidak terpakai)',
+            items: report.unusedReferences.map(n => `[${n}]`),
             empty: 'Tidak ditemukan'
         },
         {
             label: 'Nomor referensi ganda',
-            items: report.duplicates,
+            items: report.duplicates.map(n => `[${n}]`),
             empty: 'Tidak ditemukan'
+        },
+        {
+            label: 'Konsistensi APA 7 & integritas DOI',
+            items: report.apaDoiIssues,
+            empty: 'Konsisten'
         }
     ];
 
-    if (!report.hasBibliography) {
-        checks.unshift({
-            label: 'Daftar pustaka',
-            items: ['Tidak ditemukan'],
-            empty: ''
+    if (report.contextWarnings && report.contextWarnings.length > 0) {
+        checks.push({
+            label: 'Penggunaan sumber KONTEKS untuk fakta khusus',
+            items: report.contextWarnings,
+            empty: 'Aman'
+        });
+    }
+
+    if (report.ungroundedYearWarnings && report.ungroundedYearWarnings.length > 0) {
+        checks.push({
+            label: 'Tahun di artikel yang tidak ditemukan di abstrak/teks sumber',
+            items: report.ungroundedYearWarnings,
+            empty: 'Semua tahun terlacak'
         });
     }
 
     checks.forEach(check => {
         const row = document.createElement('div');
-        const passed = check.items.length === 0;
+        const passed = typeof check.passed === 'boolean' ? check.passed : check.items.length === 0;
 
-        row.className = 'flex justify-between gap-3';
+        row.className = 'flex flex-col sm:flex-row sm:justify-between gap-1 sm:gap-3 text-[11px] py-1 border-b border-slate-800/70 last:border-b-0';
 
         const label = document.createElement('span');
+        label.className = 'text-slate-300';
         label.textContent = check.label;
 
         const status = document.createElement('span');
-        status.textContent = passed
-            ? check.empty
-            : check.items.join(', ');
-
+        status.textContent = check.customText
+            ? check.customText
+            : (passed ? check.empty : check.items.join(' • '));
         status.className = passed
-            ? 'text-green-400'
-            : 'text-amber-400';
+            ? 'text-emerald-400 font-medium sm:text-right'
+            : 'text-amber-300 font-medium sm:text-right';
 
         row.append(label, status);
         results.appendChild(row);
     });
 
-    const summary = document.createElement('div');
-    summary.className = 'font-semibold mt-3 pt-2 border-t border-slate-700';
+    if (claimBox && claimResults) {
+        if (claimAudit && claimAudit.mode === 'audited') {
+            claimBox.classList.remove('hidden');
+            claimResults.innerHTML = '';
+            const meta = document.createElement('div');
+            meta.className = 'text-[10px] text-slate-400 mb-1';
+            meta.textContent = `Diperiksa terhadap ${claimAudit.fullTextSourceCount} sumber yang memiliki teks lengkap.`;
+            claimResults.appendChild(meta);
 
-    summary.textContent = report.isValid
-        ? 'Pemeriksaan sitasi dan daftar pustaka: LOLOS'
-        : 'Pemeriksaan sitasi dan daftar pustaka: PERLU DIPERIKSA';
+            if (!claimAudit.claims || claimAudit.claims.length === 0) {
+                const emptyNote = document.createElement('div');
+                emptyNote.className = 'text-slate-400';
+                emptyNote.textContent = 'Tidak ditemukan klaim bermasalah pada pemeriksaan teks lengkap.';
+                claimResults.appendChild(emptyNote);
+            } else {
+                claimAudit.claims.forEach(item => {
+                    const card = document.createElement('div');
+                    const verdict = String(item.status || '').toUpperCase();
+                    const borderColor = verdict === 'DIDUKUNG'
+                        ? 'border-emerald-500/35 bg-emerald-500/10'
+                        : verdict === 'PERLU PELUNAKAN'
+                            ? 'border-amber-500/35 bg-amber-500/10'
+                            : 'border-rose-500/40 bg-rose-500/10';
+                    const textColor = verdict === 'DIDUKUNG'
+                        ? 'text-emerald-300'
+                        : verdict === 'PERLU PELUNAKAN'
+                            ? 'text-amber-300'
+                            : 'text-rose-300';
+                    card.className = `p-2 rounded-lg border ${borderColor} space-y-0.5`;
 
-    results.appendChild(summary);
+                    const head = document.createElement('div');
+                    head.className = 'flex items-center justify-between gap-2';
+                    const citeEl = document.createElement('span');
+                    citeEl.className = 'font-semibold text-slate-200';
+                    citeEl.textContent = `${item.citation || '-'} — ${item.claim || ''}`;
+                    const stEl = document.createElement('span');
+                    stEl.className = `text-[10px] font-bold shrink-0 ${textColor}`;
+                    stEl.textContent = verdict || 'PERIKSA';
+                    head.append(citeEl, stEl);
+
+                    const reasonEl = document.createElement('div');
+                    reasonEl.className = 'text-[10px] text-slate-300';
+                    reasonEl.textContent = item.note || '';
+
+                    card.append(head, reasonEl);
+                    claimResults.appendChild(card);
+                });
+            }
+        } else if (claimAudit && claimAudit.mode === 'no-fulltext') {
+            claimBox.classList.remove('hidden');
+            claimResults.innerHTML = '<div class="text-[10px] text-slate-400">Belum ada teks lengkap sumber yang ditempel. Klik tombol <strong>+ Teks Lengkap</strong> pada sumber yang relevan untuk mengaktifkan audit klaim mendalam terhadap bukti teks penuh.</div>';
+        } else if (claimAudit && claimAudit.mode === 'error') {
+            claimBox.classList.remove('hidden');
+            claimResults.innerHTML = `<div class="text-[10px] text-amber-300">Audit klaim teks lengkap tidak dapat dijalankan: ${claimAudit.message || 'API LLM tidak aktif'}.</div>`;
+        } else {
+            claimBox.classList.add('hidden');
+        }
+    }
 }
 
-      
 function articleTextToHtml(text) {
     text = renumberArticleCitations(text);
 
@@ -4476,16 +4845,35 @@ function articleTextToHtml(text) {
         '"': '&quot;'
     }[ch]));
 
+    const formatInline = value => {
+        let escaped = escapeHtml(value);
+        // Konversi markdown tebal & miring (penting untuk huruf miring jurnal/volume APA 7) setelah escaping aman.
+        escaped = escaped.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+        escaped = escaped.replace(/(^|[\s(])\*([^*\n]+)\*(?=[.,;:)\s]|$)/g, '$1<em>$2</em>');
+        return escaped;
+    };
+
     const lines = String(text || '').replace(/\r/g, '').split('\n');
     const blocks = [];
     let paragraph = [];
+    let listItems = [];
     let bibliography = false;
     let bibliographyItems = [];
 
+    const wpTitleEl = document.getElementById('wp-post-title');
+    const currentWpTitle = (wpTitleEl?.value || '').trim().toLowerCase();
+
     const flushParagraph = () => {
         if (paragraph.length) {
-            blocks.push('<p>' + escapeHtml(paragraph.join(' ')) + '</p>');
+            blocks.push('<p>' + formatInline(paragraph.join(' ')) + '</p>');
             paragraph = [];
+        }
+    };
+
+    const flushList = () => {
+        if (listItems.length) {
+            blocks.push('<ul>' + listItems.map(item => '<li>' + formatInline(item) + '</li>').join('\n') + '</ul>');
+            listItems = [];
         }
     };
 
@@ -4494,7 +4882,7 @@ function articleTextToHtml(text) {
             blocks.push(
                 '<ol>' +
                 bibliographyItems.map(item =>
-                    '<li>' + escapeHtml(item) + '</li>'
+                    '<li>' + formatInline(item) + '</li>'
                 ).join('\n') +
                 '</ol>'
             );
@@ -4502,47 +4890,66 @@ function articleTextToHtml(text) {
         }
     };
 
-    for (const line of lines) {
-        const trimmed = line.trim();
+    for (let i = 0; i < lines.length; i++) {
+        const trimmed = lines[i].trim();
 
         if (!trimmed) {
             flushParagraph();
+            flushList();
             continue;
         }
 
         const headingText = trimmed
             .replace(/^#{1,3}\s+/, '')
-            .replace(/:$/, '');
+            .replace(/^\*\*|\*\*$/g, '')
+            .replace(/:$/, '')
+            .trim();
 
-        if (/^(Daftar Pustaka|Referensi|Bibliografi)$/i.test(headingText)) {
+        if (/^(Daftar Pustaka|Referensi|Bibliografi|References)$/i.test(headingText)) {
             flushParagraph();
+            flushList();
             flushBibliography();
             bibliography = true;
             blocks.push('<h2>' + escapeHtml(headingText) + '</h2>');
             continue;
         }
 
-        const heading = trimmed.match(/^#{1,3}\s+(.+)$/);
-
+        const heading = trimmed.match(/^(#{1,3})\s+(.+)$/);
         if (heading) {
             flushParagraph();
+            flushList();
             flushBibliography();
             bibliography = false;
-            blocks.push('<h2>' + escapeHtml(heading[1]) + '</h2>');
+            const level = heading[1].length;
+            const titleText = heading[2].trim();
+            // Hindari duplikasi judul utama jika H1 pertama sama persis dengan Judul WordPress.
+            if (level === 1 && blocks.length === 0 && currentWpTitle && titleText.toLowerCase() === currentWpTitle) {
+                continue;
+            }
+            const tag = level === 3 ? 'h3' : 'h2';
+            blocks.push(`<${tag}>${escapeHtml(titleText)}</${tag}>`);
             continue;
         }
 
         if (bibliography) {
             const item = trimmed.replace(/^(?:\d+)[.)]\s*/, '');
-
             bibliographyItems.push(item);
             continue;
         }
 
-        paragraph.push(trimmed.replace(/^[-*]\s+/, '• '));
+        const bullet = trimmed.match(/^[-*•]\s+(.+)$/);
+        if (bullet) {
+            flushParagraph();
+            listItems.push(bullet[1]);
+            continue;
+        }
+
+        flushList();
+        paragraph.push(trimmed);
     }
 
     flushParagraph();
+    flushList();
     flushBibliography();
 
     return blocks.join('\n');
@@ -4811,8 +5218,85 @@ document.getElementById('wp-taxonomy-status').textContent =
             }
         }
 
+        function normalizeJournalText(str) {
+            return String(str || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+        }
+
+        function normalizeIssn(str) {
+            const cleaned = String(str || '').toUpperCase().replace(/[^0-9X]/g, '');
+            return cleaned.length === 8 ? `${cleaned.slice(0, 4)}-${cleaned.slice(4)}` : '';
+        }
+
+        function getCustomJournalRegistry() {
+            const entries = [];
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY_JOURNAL_REGISTRY) || '';
+                for (const line of raw.split('\n')) {
+                    const trimmed = line.trim();
+                    if (!trimmed || trimmed.startsWith('#')) continue;
+                    const parts = trimmed.split('|').map(p => p.trim());
+                    if (parts.length < 3) continue;
+                    const issn = normalizeIssn(parts[0]);
+                    const name = normalizeJournalText(parts[1]);
+                    const rawTier = parts[2].toUpperCase();
+                    let tier = '';
+                    if (/^SINTA\s*1$/i.test(rawTier)) tier = 'SINTA 1';
+                    else if (/^SINTA\s*2$/i.test(rawTier)) tier = 'SINTA 2';
+                    else if (/^SCOPUS$/i.test(rawTier)) tier = 'Scopus';
+                    if (tier && (issn || name)) {
+                        entries.push({ issn, name, tier });
+                    }
+                }
+            } catch (e) {
+                console.warn('Gagal membaca registri jurnal:', e);
+            }
+            return entries;
+        }
+
+        function loadCustomJournalRegistryUI() {
+            const ta = document.getElementById('article-journal-registry');
+            const st = document.getElementById('article-registry-status');
+            if (!ta) return;
+            try {
+                ta.value = localStorage.getItem(STORAGE_KEY_JOURNAL_REGISTRY) || '';
+                const count = getCustomJournalRegistry().length;
+                if (st) st.textContent = count ? `${count} jurnal kustom aktif.` : 'Belum ada entri kustom.';
+            } catch {}
+        }
+
+        function saveCustomJournalRegistry() {
+            const ta = document.getElementById('article-journal-registry');
+            const st = document.getElementById('article-registry-status');
+            if (!ta) return;
+            try {
+                localStorage.setItem(STORAGE_KEY_JOURNAL_REGISTRY, ta.value.trim());
+                const count = getCustomJournalRegistry().length;
+                if (st) st.textContent = `${count} jurnal kustom tersimpan.`;
+                articleSources.forEach(s => {
+                    const cls = classifyJournalIndex(s.rawLocation, s.sourceMeta, s.crossrefMeta);
+                    Object.assign(s, cls);
+                });
+                sortArticleSources();
+                renderArticleSources();
+                showToast(`Registri jurnal disimpan (${count} entri).`, 'success');
+            } catch {
+                showToast('Gagal menyimpan registri jurnal di browser.', 'error');
+            }
+        }
+
+        function updateArticleWordCount() {
+            const ta = document.getElementById('article-draft');
+            const el = document.getElementById('article-word-count');
+            if (!ta || !el) return;
+            const { bodyLines } = splitArticleBodyAndBibliography(ta.value);
+            const bodyWords = bodyLines.join(' ').trim().split(/\s+/).filter(Boolean).length;
+            el.textContent = `${bodyWords} kata (isi artikel)`;
+        }
+
         function openArticleModal() {
             document.getElementById('article-openalex-key').value = localStorage.getItem(STORAGE_KEY_OPENALEX) || '';
+            loadCustomJournalRegistryUI();
+            updateArticleWordCount();
             setAgentRoles(true);
             setArticleBusy(false);
         }
@@ -4842,16 +5326,170 @@ document.getElementById('wp-taxonomy-status').textContent =
             for (const [word, positions] of Object.entries(inv)) {
                 for (const p of positions) words[p] = word;
             }
-            return words.filter(Boolean).join(' ').slice(0, 1200);
+            return words.filter(Boolean).join(' ').slice(0, 2200);
         }
 
-        function sourceTier(loc) {
-            const listed = loc?.source?.listed_in || [];
-            if (listed.some(x => /^sinta-s[12]$/.test(x))) return 'SINTA 1-2';
-            if (listed.includes('doaj')) return 'DOAJ';
-            if (listed.some(x => /^sinta-s[34]$/.test(x))) return 'SINTA 3-4';
-            if (listed.some(x => /scopus|wos/i.test(x))) return 'Scopus/WoS';
-            return 'Lainnya';
+        // Pemeriksaan status indeks jurnal yang akurat berbasis:
+        // 1) Registri Kustom SINTA 1 / SINTA 2 / Scopus (ISSN & Nama Jurnal)
+        // 2) Metadata penuh OpenAlex (/sources): listed_in, is_core, is_in_doaj, issn_l, issn
+        // 3) Metadata Crossref (jika sudah diverifikasi DOI)
+        function classifyJournalIndex(loc, sourceMeta = null, crossrefMeta = null) {
+            const locSrc = loc?.source || {};
+            const meta = sourceMeta || {};
+            const journalName = meta.display_name || locSrc.display_name || crossrefMeta?.journal || 'Tanpa jurnal';
+            const normName = normalizeJournalText(journalName);
+
+            const issnSet = new Set([
+                normalizeIssn(meta.issn_l),
+                normalizeIssn(locSrc.issn_l),
+                ...((meta.issn || []).map(normalizeIssn)),
+                ...((locSrc.issn || []).map(normalizeIssn)),
+                ...((crossrefMeta?.issns || []).map(normalizeIssn))
+            ].filter(Boolean));
+
+            const issnList = [...issnSet];
+            const listed = [
+                ...(Array.isArray(locSrc.listed_in) ? locSrc.listed_in : []),
+                ...(Array.isArray(meta.listed_in) ? meta.listed_in : [])
+            ].map(x => String(x).toLowerCase());
+
+            // 1. Cek Registri Kustom Terverifikasi (SINTA 1 / SINTA 2 / Scopus)
+            const registry = getCustomJournalRegistry();
+            for (const entry of registry) {
+                const issnMatch = entry.issn && issnSet.has(entry.issn);
+                const nameMatch = entry.name && normName && (normName === entry.name);
+                if (issnMatch || nameMatch) {
+                    return {
+                        tier: entry.tier,
+                        indexBadge: `${entry.tier} (Registri)`,
+                        indexVerified: true,
+                        indexBasis: issnMatch
+                            ? `Cocok ISSN ${entry.issn} di registri kustom (${entry.tier})`
+                            : `Cocok nama jurnal di registri kustom (${entry.tier})`,
+                        issns: issnList
+                    };
+                }
+            }
+
+            // 2. Cek sinyal eksplisit SINTA 1 / SINTA 2 / Scopus dari OpenAlex listed_in
+            if (listed.some(x => /^sinta[-_ ]?s?1$/.test(x))) {
+                return {
+                    tier: 'SINTA 1',
+                    indexBadge: 'SINTA 1',
+                    indexVerified: true,
+                    indexBasis: 'Terverifikasi pada metadata OpenAlex (SINTA 1)',
+                    issns: issnList
+                };
+            }
+            if (listed.some(x => /^sinta[-_ ]?s?2$/.test(x))) {
+                return {
+                    tier: 'SINTA 2',
+                    indexBadge: 'SINTA 2',
+                    indexVerified: true,
+                    indexBasis: 'Terverifikasi pada metadata OpenAlex (SINTA 2)',
+                    issns: issnList
+                };
+            }
+            if (listed.some(x => /scopus/.test(x))) {
+                return {
+                    tier: 'Scopus',
+                    indexBadge: 'Scopus',
+                    indexVerified: true,
+                    indexBasis: 'Terverifikasi pada metadata OpenAlex (Scopus)',
+                    issns: issnList
+                };
+            }
+
+            // 3. OpenAlex Core Source (CWTS/Scopus-aligned journal core indicator dari endpoint /sources)
+            if (meta.is_core === true || locSrc.is_core === true) {
+                return {
+                    tier: 'Scopus',
+                    indexBadge: 'Scopus / Core (OpenAlex)',
+                    indexVerified: true,
+                    indexBasis: 'Jurnal inti terindeks OpenAlex (is_core; selaras indeksasi Scopus/CWTS)',
+                    issns: issnList
+                };
+            }
+
+            // 4. Kategori non-prioritas (SINTA 3–4, DOAJ saja, atau belum terkonfirmasi)
+            if (listed.some(x => /^sinta[-_ ]?s?[34]$/.test(x))) {
+                return {
+                    tier: 'SINTA 3-4',
+                    indexBadge: 'SINTA 3-4 (Non-Standar)',
+                    indexVerified: true,
+                    indexBasis: 'Terindeks SINTA 3-4 (di bawah standar SINTA 1–2 / Scopus)',
+                    issns: issnList
+                };
+            }
+            if (meta.is_in_doaj === true || locSrc.is_in_doaj === true || listed.includes('doaj')) {
+                return {
+                    tier: 'DOAJ',
+                    indexBadge: 'DOAJ (Cek SINTA 1-2/Scopus)',
+                    indexVerified: false,
+                    indexBasis: 'Terindeks DOAJ; status SINTA 1, SINTA 2, atau Scopus belum terkonfirmasi otomatis',
+                    issns: issnList
+                };
+            }
+
+            return {
+                tier: 'Lainnya',
+                indexBadge: 'Indeks Belum Terverifikasi',
+                indexVerified: false,
+                indexBasis: 'Status SINTA 1, SINTA 2, atau Scopus tidak ditemukan pada metadata OpenAlex',
+                issns: issnList
+            };
+        }
+
+        function sourceTier(loc, sourceMeta = null) {
+            return classifyJournalIndex(loc, sourceMeta).tier;
+        }
+
+        async function hydrateOpenAlexSources(works, apiKey) {
+            const sourceIds = [...new Set(
+                works
+                    .map(w => w.primary_location?.source?.id)
+                    .filter(Boolean)
+                    .map(id => String(id).replace(/^https?:\/\/openalex\.org\//i, ''))
+            )];
+            const map = new Map();
+            if (sourceIds.length === 0) return map;
+
+            // Ambil detail penuh /sources (maks 50 per permintaan) agar is_core, is_in_doaj, dan ISSN akurat.
+            const chunks = [];
+            for (let i = 0; i < sourceIds.length; i += 40) {
+                chunks.push(sourceIds.slice(i, i + 40));
+            }
+            for (const chunk of chunks) {
+                try {
+                    const params = new URLSearchParams({
+                        filter: `openalex_id:${chunk.join('|')}`,
+                        'per-page': '50',
+                        select: 'id,display_name,issn_l,issn,is_in_doaj,is_core,host_organization_name,country_code,type,summary_stats'
+                    });
+                    if (apiKey) params.set('api_key', apiKey);
+                    const res = await fetchWithTimeout(`https://api.openalex.org/sources?${params}`, {}, 15000);
+                    if (!res.ok) continue;
+                    const data = await res.json();
+                    for (const src of (data.results || [])) {
+                        const shortId = String(src.id || '').replace(/^https?:\/\/openalex\.org\//i, '');
+                        map.set(src.id, src);
+                        map.set(shortId, src);
+                    }
+                } catch (e) {
+                    console.warn('Hidrasi metadata jurnal OpenAlex gagal:', e);
+                }
+            }
+            return map;
+        }
+
+        function sortArticleSources() {
+            const relRank = { 'RELEVAN': 3, 'KONTEKS': 2, 'BELUM DINILAI': 1, 'TIDAK RELEVAN': 0 };
+            const tierRank = { 'SINTA 1': 4, 'SINTA 2': 3, 'Scopus': 3, 'DOAJ': 1, 'SINTA 3-4': 1, 'Lainnya': 0 };
+            articleSources.sort((a, b) =>
+                ((relRank[b.relevanceCategory || 'BELUM DINILAI'] || 0) - (relRank[a.relevanceCategory || 'BELUM DINILAI'] || 0)) ||
+                ((tierRank[b.tier] || 0) - (tierRank[a.tier] || 0)) ||
+                ((b.cited || 0) - (a.cited || 0))
+            );
         }
 
         async function searchArticleSources() {
@@ -4861,401 +5499,750 @@ document.getElementById('wp-taxonomy-status').textContent =
             const key = document.getElementById('article-openalex-key').value.trim();
             const params = new URLSearchParams({
                 search: topic,
-                filter: `type:article,has_doi:true,language:${lang},primary_topic.field.id:12`,
+                // Humaniora (12) dan Ilmu Sosial (33) agar jurnal sejarah politik/sosial SINTA 1-2 & Scopus tertangkap.
+                filter: `type:article,has_doi:true,language:${lang},primary_topic.field.id:12|33`,
                 'per-page': '25',
                 select: 'id,display_name,publication_year,doi,authorships,abstract_inverted_index,primary_location,cited_by_count,biblio'
             });
             if (key) params.set('api_key', key);
 
             articleAgent('writer', 'typing', 'Riset: mencari di OpenAlex...');
-            setArticleStatus('Mencari di OpenAlex...');
+            setArticleStatus('Mencari artikel di OpenAlex & memeriksa indeks jurnal...');
             try {
                 const res = await fetchWithTimeout(`https://api.openalex.org/works?${params}`, {}, 20000);
                 if (!res.ok) throw new Error(`OpenAlex HTTP ${res.status}`);
                 const data = await res.json();
-                articleSources = (data.results || []).map(w => {
+                const works = data.results || [];
+
+                setArticleStatus(`Memeriksa status indeks ${works.length} jurnal via OpenAlex /sources...`);
+                const sourceMetaMap = await hydrateOpenAlexSources(works, key);
+
+                articleSources = works.map((w, idx) => {
                     const loc = w.primary_location;
+                    const srcId = loc?.source?.id || '';
+                    const shortSrcId = srcId.replace(/^https?:\/\/openalex\.org\//i, '');
+                    const sourceMeta = sourceMetaMap.get(srcId) || sourceMetaMap.get(shortSrcId) || null;
+                    const indexInfo = classifyJournalIndex(loc, sourceMeta, null);
+                    const authorDetails = (w.authorships || []).map(a => a.author).filter(Boolean);
+
                     return {
+                        uid: w.id || `work-${idx}-${Date.now()}`,
                         title: w.display_name || '(tanpa judul)',
-                        year: w.publication_year || 's.a.',
-                        doi: (w.doi || '').replace(/^https?:\/\/doi\.org\//, ''),
-                       authors: [...new Set((w.authorships || [])
-    .map(a => a.author?.display_name)
-    .filter(Boolean))].join(', ') || 'Tanpa penulis',
-                        authorDetails: (w.authorships || []).map(a => a.author),
-                        journal: loc?.source?.display_name || 'Tanpa jurnal',
+                        year: w.publication_year || '',
+                        doi: normalizeDoi(w.doi),
+                        authors: [...new Set(authorDetails.map(a => a.display_name).filter(Boolean))].join(', ') || 'Tanpa penulis',
+                        authorDetails,
+                        journal: sourceMeta?.display_name || loc?.source?.display_name || 'Tanpa jurnal',
                         volume: w.biblio?.volume || '',
-issue: w.biblio?.issue || '',
-firstPage: w.biblio?.first_page || '',
-lastPage: w.biblio?.last_page || '',
-                        tier: sourceTier(loc),
+                        issue: w.biblio?.issue || '',
+                        firstPage: w.biblio?.first_page || '',
+                        lastPage: w.biblio?.last_page || '',
+                        rawLocation: loc,
+                        sourceMeta,
+                        crossrefMeta: null,
+                        tier: indexInfo.tier,
+                        indexBadge: indexInfo.indexBadge,
+                        indexVerified: indexInfo.indexVerified,
+                        indexBasis: indexInfo.indexBasis,
+                        issns: indexInfo.issns,
                         abstract: reconstructAbstract(w.abstract_inverted_index),
+                        fullText: '',
                         cited: w.cited_by_count || 0,
                         verified: null,
+                        relevanceCategory: 'BELUM DINILAI',
+                        relevanceReason: '',
+                        lockedOut: false,
                         checked: undefined
                     };
                 });
-                articleSources.sort((a, b) =>
-                    (TRUSTED_TIERS.includes(b.tier) - TRUSTED_TIERS.includes(a.tier)) || (b.cited - a.cited));
+
+                sortArticleSources();
+                lastDraftContext = null;
                 renderArticleSources();
-                articleAgent('writer', 'done', `${articleSources.length} sumber ditemukan`);
+                const priorityCount = articleSources.filter(s => PRIORITY_INDEX_TIERS.includes(s.tier)).length;
+                articleAgent('writer', 'done', `${articleSources.length} sumber (${priorityCount} SINTA 1-2/Scopus)`);
             } catch (e) {
                 articleAgent('writer', 'idle', 'Riset gagal');
                 setArticleStatus(`Gagal mencari: ${e.message}`);
             }
         }
 
-        function renderArticleSources() {
-            // Simpan pilihan centang yang sudah ada sebelum daftar dibangun ulang
-            articleSources.forEach((s, i) => {
-                const el = document.getElementById(`src-${i}`);
-                if (el) s.checked = el.checked;
-            });
-
-            const box = document.getElementById('article-sources');
-            const trustedOnly = document.getElementById('article-trusted-only').checked;
-            box.innerHTML = '';
-            let shown = 0;
-
-            articleSources.forEach((s, i) => {
-                const trusted = TRUSTED_TIERS.includes(s.tier);
-                if (trustedOnly && !trusted) return;
-                shown++;
-                const hasAbstract = s.abstract.length > 0;
-
-                const row = document.createElement('label');
-                row.className = 'flex gap-2 items-start p-2 rounded-lg bg-slate-950 border border-slate-800 text-[11px] text-slate-200 cursor-pointer';
-
-                const check = document.createElement('input');
-                check.type = 'checkbox';
-                check.id = `src-${i}`;
-                check.checked = s.checked !== undefined ? s.checked : (trusted && hasAbstract);
-                check.className = 'mt-0.5 accent-fuchsia-400';
-
-                const text = document.createElement('span');
-                const badge = s.verified === null ? '' : (s.verified ? ' ✓ DOI valid' : ' ✗ DOI belum terverifikasi');
-                const note = hasAbstract ? '' : ' (tanpa abstrak, tidak dipakai)';
-                text.textContent = `${s.title} — ${s.authors} (${s.year}). ${s.journal} [${s.tier}]${note}${badge}`;
-
-                row.appendChild(check);
-                row.appendChild(text);
-                box.appendChild(row);
-            });
-
-            if (articleSources.length === 0) {
-                setArticleStatus('Belum ada hasil. Coba kata kunci lain.');
-            } else if (shown === 0) {
-                setArticleStatus('Tidak ada sumber SINTA 1–2, DOAJ, atau Scopus/WoS di hasil ini. Matikan filter atau ubah kata kunci.');
-            } else {
-                setArticleStatus(`Menampilkan ${shown} dari ${articleSources.length} artikel. Sumber terpercaya dicentang otomatis.`);
+        function saveArticleSourceFullText(index, value) {
+            if (!articleSources[index]) return;
+            articleSources[index].fullText = String(value || '').trim();
+            const badge = document.getElementById(`src-ft-badge-${index}`);
+            if (badge) {
+                if (articleSources[index].fullText) {
+                    badge.textContent = `📄 Teks Lengkap (${articleSources[index].fullText.length} kar.)`;
+                    badge.classList.remove('hidden');
+                } else {
+                    badge.classList.add('hidden');
+                }
             }
         }
 
-        function getSelectedArticleSources() {
-            return articleSources.filter((s, i) => document.getElementById(`src-${i}`)?.checked);
+        function toggleSourceFullTextEditor(index) {
+            const box = document.getElementById(`src-ft-box-${index}`);
+            if (box) box.classList.toggle('hidden');
         }
 
-        
+        function renderArticleSources() {
+            // Simpan pilihan centang & teks lengkap yang sudah ada sebelum daftar dibangun ulang
+            articleSources.forEach((s, i) => {
+                const el = document.getElementById(`src-${i}`);
+                if (el && !s.lockedOut) s.checked = el.checked;
+                const ftEl = document.getElementById(`src-ft-${i}`);
+                if (ftEl) s.fullText = ftEl.value.trim();
+            });
 
-async function filterArticleSources(topic, sources) {
-    const systemPrompt = `Kamu adalah pemeriksa relevansi sumber sejarah yang teliti.
+            const box = document.getElementById('article-sources');
+            const summaryBox = document.getElementById('article-source-summary');
+            const trustedOnly = document.getElementById('article-trusted-only').checked;
+            const showIrrelevant = document.getElementById('article-show-irrelevant')?.checked ?? true;
+            box.innerHTML = '';
+
+            let shown = 0;
+            const counts = { relevant: 0, context: 0, irrelevant: 0, unassessed: 0, priority: 0 };
+
+            const groups = [
+                { key: 'RELEVAN', title: '✅ SUMBER RELEVAN — Bukti Utama Artikel', accent: 'text-emerald-300 border-emerald-500/35 bg-emerald-500/5', items: [] },
+                { key: 'KONTEKS', title: 'ℹ️ SUMBER KONTEKS — Latar Belakang Saja (Bukan Bukti Fakta Khusus)', accent: 'text-sky-300 border-sky-500/35 bg-sky-500/5', items: [] },
+                { key: 'BELUM DINILAI', title: '🔎 BELUM DINILAI RELEVANSINYA — Klik "2. Nilai Relevansi" atau "3. Tulis Draf"', accent: 'text-slate-300 border-slate-700 bg-slate-900/40', items: [] },
+                { key: 'TIDAK RELEVAN', title: '🚫 SUMBER TIDAK RELEVAN — Diblokir (Tidak Bisa Dipakai sebagai Bukti)', accent: 'text-rose-300 border-rose-500/35 bg-rose-500/5', items: [] }
+            ];
+
+            articleSources.forEach((s, i) => {
+                const isPriority = PRIORITY_INDEX_TIERS.includes(s.tier);
+                if (isPriority) counts.priority++;
+
+                const cat = s.relevanceCategory || 'BELUM DINILAI';
+                if (cat === 'RELEVAN') counts.relevant++;
+                else if (cat === 'KONTEKS') counts.context++;
+                else if (cat === 'TIDAK RELEVAN') counts.irrelevant++;
+                else counts.unassessed++;
+
+                if (trustedOnly && !isPriority) return;
+                if (cat === 'TIDAK RELEVAN' && !showIrrelevant) return;
+
+                const targetGroup = groups.find(g => g.key === cat) || groups[2];
+                targetGroup.items.push({ s, i, isPriority });
+                shown++;
+            });
+
+            if (summaryBox) {
+                if (articleSources.length > 0) {
+                    summaryBox.classList.remove('hidden');
+                    summaryBox.innerHTML = [
+                        `<span class="px-2 py-0.5 rounded-full bg-fuchsia-500/15 border border-fuchsia-400/35 text-fuchsia-200">Standar SINTA 1-2/Scopus: ${counts.priority}/${articleSources.length}</span>`,
+                        `<span class="px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-400/35 text-emerald-200">Relevan: ${counts.relevant}</span>`,
+                        `<span class="px-2 py-0.5 rounded-full bg-sky-500/15 border border-sky-400/35 text-sky-200">Konteks: ${counts.context}</span>`,
+                        `<span class="px-2 py-0.5 rounded-full bg-rose-500/15 border border-rose-400/35 text-rose-200">Tidak Relevan (Diblokir): ${counts.irrelevant}</span>`
+                    ].join('');
+                } else {
+                    summaryBox.classList.add('hidden');
+                }
+            }
+
+            groups.forEach(group => {
+                if (group.items.length === 0) return;
+                const section = document.createElement('div');
+                section.className = `rounded-xl border p-2 space-y-1.5 ${group.accent}`;
+
+                const header = document.createElement('div');
+                header.className = 'text-[10px] font-bold tracking-wide px-1';
+                header.textContent = `${group.title} (${group.items.length})`;
+                section.appendChild(header);
+
+                group.items.forEach(({ s, i, isPriority }) => {
+                    const hasEvidenceText = (s.abstract && s.abstract.length > 0) || (s.fullText && s.fullText.length > 0);
+                    const isLocked = s.relevanceCategory === 'TIDAK RELEVAN' || s.lockedOut;
+
+                    const card = document.createElement('div');
+                    card.className = `p-2 rounded-lg bg-slate-950/90 border ${isLocked ? 'border-rose-500/30 opacity-70' : 'border-slate-800'} text-[11px] text-slate-200 space-y-1.5`;
+
+                    const row = document.createElement('label');
+                    row.className = `flex gap-2 items-start ${isLocked ? 'cursor-not-allowed' : 'cursor-pointer'}`;
+
+                    const check = document.createElement('input');
+                    check.type = 'checkbox';
+                    check.id = `src-${i}`;
+                    if (isLocked) {
+                        check.checked = false;
+                        check.disabled = true;
+                    } else {
+                        check.checked = s.checked !== undefined ? s.checked : (isPriority && hasEvidenceText);
+                    }
+                    check.className = 'mt-0.5 accent-fuchsia-400';
+
+                    const content = document.createElement('div');
+                    content.className = 'flex-1 min-w-0 space-y-1';
+
+                    const titleLine = document.createElement('div');
+                    titleLine.className = 'leading-snug';
+                    const doiBadge = s.verified === null ? '' : (s.verified ? ' ✓ DOI valid' : ' ✗ DOI belum terverifikasi');
+                    const noAbsNote = hasEvidenceText ? '' : ' (tanpa abstrak — tempel teks lengkap atau abaikan)';
+                    titleLine.textContent = `${s.title} — ${s.authors} (${s.year || 't.t.'}). ${s.journal}${noAbsNote}${doiBadge}`;
+
+                    const metaLine = document.createElement('div');
+                    metaLine.className = 'flex flex-wrap items-center gap-1.5 text-[10px]';
+
+                    const idxBadge = document.createElement('span');
+                    idxBadge.className = isPriority
+                        ? 'px-1.5 py-0.5 rounded bg-fuchsia-500/20 text-fuchsia-200 border border-fuchsia-400/35 font-semibold'
+                        : 'px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700';
+                    idxBadge.textContent = s.indexBadge || s.tier;
+                    idxBadge.title = s.indexBasis || '';
+                    metaLine.appendChild(idxBadge);
+
+                    if (s.issns && s.issns.length > 0) {
+                        const issnEl = document.createElement('span');
+                        issnEl.className = 'text-slate-400 mono';
+                        issnEl.textContent = `ISSN: ${s.issns[0]}`;
+                        metaLine.appendChild(issnEl);
+                    }
+
+                    if (s.doi) {
+                        const doiEl = document.createElement('span');
+                        doiEl.className = 'text-slate-400 mono truncate max-w-[220px]';
+                        doiEl.textContent = `DOI: ${s.doi}`;
+                        metaLine.appendChild(doiEl);
+                    }
+
+                    const ftBadge = document.createElement('span');
+                    ftBadge.id = `src-ft-badge-${i}`;
+                    ftBadge.className = `px-1.5 py-0.5 rounded bg-cyan-500/20 text-cyan-200 border border-cyan-400/35 ${s.fullText ? '' : 'hidden'}`;
+                    ftBadge.textContent = s.fullText ? `📄 Teks Lengkap (${s.fullText.length} kar.)` : '';
+                    metaLine.appendChild(ftBadge);
+
+                    if (!isLocked) {
+                        const ftBtn = document.createElement('button');
+                        ftBtn.type = 'button';
+                        ftBtn.className = 'ml-auto px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-[10px] text-cyan-200 border border-slate-700';
+                        ftBtn.textContent = s.fullText ? 'Edit Teks Lengkap' : '+ Teks Lengkap';
+                        ftBtn.onclick = ev => {
+                            ev.preventDefault();
+                            ev.stopPropagation();
+                            toggleSourceFullTextEditor(i);
+                        };
+                        metaLine.appendChild(ftBtn);
+                    }
+
+                    content.append(titleLine, metaLine);
+
+                    if (s.relevanceReason) {
+                        const reasonEl = document.createElement('div');
+                        reasonEl.className = `text-[10px] leading-snug ${isLocked ? 'text-rose-300' : (s.relevanceCategory === 'KONTEKS' ? 'text-sky-300' : 'text-emerald-300')}`;
+                        reasonEl.textContent = `Alasan (${s.relevanceCategory}): ${s.relevanceReason}`;
+                        content.appendChild(reasonEl);
+                    }
+
+                    row.append(check, content);
+                    card.appendChild(row);
+
+                    if (!isLocked) {
+                        const ftBox = document.createElement('div');
+                        ftBox.id = `src-ft-box-${i}`;
+                        ftBox.className = 'hidden pt-1 space-y-1';
+                        const ftArea = document.createElement('textarea');
+                        ftArea.id = `src-ft-${i}`;
+                        ftArea.rows = 3;
+                        ftArea.value = s.fullText || '';
+                        ftArea.placeholder = 'Opsional: tempel kutipan/teks lengkap artikel jurnal ini untuk memperkaya bukti penulisan & mengaktifkan pemeriksaan klaim otomatis terhadap teks penuh.';
+                        ftArea.className = 'w-full bg-slate-900 border border-cyan-500/30 rounded-lg px-2 py-1.5 text-[10px] text-slate-200';
+                        ftArea.oninput = e => saveArticleSourceFullText(i, e.target.value);
+                        ftBox.appendChild(ftArea);
+                        card.appendChild(ftBox);
+                    }
+
+                    section.appendChild(card);
+                });
+
+                box.appendChild(section);
+            });
+
+            if (articleSources.length === 0) {
+                setArticleStatus('Belum ada hasil. Coba kata kunci sejarah yang lebih spesifik.');
+            } else if (shown === 0) {
+                setArticleStatus('Tidak ada sumber yang terkonfirmasi SINTA 1, SINTA 2, atau Scopus pada hasil ini. Anda dapat menambahkan jurnal terverifikasi ke Registri Indeks di atas, mengubah kata kunci, atau mematikan filter sementara untuk inspeksi.');
+            } else {
+                setArticleStatus(`Menampilkan ${shown} dari ${articleSources.length} sumber. Prioritas: SINTA 1, SINTA 2, dan Scopus.`);
+            }
+        }
+
+        function getSelectedArticleSources({ includeUnchecked = false, allowIrrelevant = false } = {}) {
+            return articleSources.filter((s, i) => {
+                if (!allowIrrelevant && (s.relevanceCategory === 'TIDAK RELEVAN' || s.lockedOut)) return false;
+                if (includeUnchecked) return true;
+                const el = document.getElementById(`src-${i}`);
+                return el ? el.checked : Boolean(s.checked);
+            });
+        }
+
+        async function filterArticleSources(topic, sources) {
+            const systemPrompt = `Kamu adalah pemeriksa relevansi sumber sejarah akademik yang ketat.
 
 Tugas:
-Nilai setiap sumber berdasarkan judul dan abstrak terhadap topik artikel.
+Nilai relevansi substantif setiap sumber terhadap TOPIK ARTIKEL berdasarkan judul, jurnal, tahun, abstrak, dan potongan teks lengkap (jika tersedia).
 
-Kategori:
-- RELEVAN: membahas langsung topik, peristiwa, tokoh, lokasi, atau periode yang menjadi fokus.
-- KONTEKS: membahas latar belakang yang berkaitan, tetapi tidak membahas langsung topik utama.
-- TIDAK RELEVAN: tidak memiliki hubungan substantif dengan topik.
+Kategori (pilih tepat satu per sumber):
+- RELEVAN: membahas langsung topik utama (kesesuaian peristiwa, tokoh, lokasi geografis, periode waktu, dan fokus kajian).
+- KONTEKS: hanya membahas latar belakang umum, wilayah/periode yang lebih luas, atau isu terkait yang membantu memahami konteks, tetapi TIDAK membahas langsung objek/peristiwa utama.
+- TIDAK RELEVAN: membahas topik, peristiwa, tokoh, wilayah, atau bidang lain yang tidak memiliki hubungan substantif dengan topik utama, meskipun judulnya mengandung kata yang mirip.
 
-Aturan pemeriksaan:
-1. Jangan hanya mengandalkan kemiripan kata.
-2. Periksa kesesuaian peristiwa, lokasi, tokoh, dan periode sejarah.
-3. Bedakan peristiwa yang berbeda meskipun memiliki hubungan sejarah.
-4. Jangan menganggap penelitian tentang wilayah yang berdekatan sebagai bukti langsung untuk wilayah utama.
-5. Jangan menganggap penelitian umum sebagai bukti fakta khusus.
-6. Jika abstrak tidak memberikan informasi yang cukup, jangan mengasumsikan relevansinya.
-7. Berikan alasan singkat berdasarkan judul dan abstrak.
-8. Setiap ID harus dinilai tepat satu kali.
-9. Pertahankan seluruh ID persis seperti yang diberikan.
+Aturan wajib:
+1. Nilai substansi isi, BUKAN sekadar kemiripan kata pada judul.
+2. Periksa kecocokan peristiwa, lokasi, tokoh, dan periode sejarah secara ketat.
+3. Jangan menganggap penelitian wilayah tetangga atau periode berbeda sebagai RELEVAN langsung kecuali membahas topik utama secara eksplisit.
+4. Jangan menganggap kajian umum sebagai bukti fakta khusus (masukkan ke KONTEKS jika masih berkaitan latar belakang, atau TIDAK RELEVAN jika melenceng).
+5. Jika abstrak dan teks sumber kosong atau terlalu minim untuk memastikan relevansi, JANGAN mengasumsikan RELEVAN (masukkan ke TIDAK RELEVAN atau KONTEKS dengan alasan transparan).
+6. Berikan alasan singkat (1 kalimat) berbasis isi sumber.
+7. Setiap ID harus dinilai tepat satu kali, dengan ID persis seperti input.
 
-Kembalikan JSON saja:
-{"results":[{"id":"SRC-1","category":"RELEVAN","reason":"Alasan penilaian"}]}`;
+Kembalikan JSON valid saja tanpa teks tambahan:
+{"results":[{"id":"SRC-1","category":"RELEVAN","reason":"Alasan singkat berbasis substansi"}]}`;
 
-    const userPrompt = `TOPIK ARTIKEL:
+            const userPrompt = `TOPIK ARTIKEL:
 ${topic}
 
 DAFTAR SUMBER:
 ${sources.map((s, i) =>
     `ID: SRC-${i + 1}
 Judul: ${s.title}
-Tahun: ${s.year}
-Abstrak: ${s.abstract}`
+Jurnal: ${s.journal} (${s.year || 't.t.'}) [${s.indexBadge || s.tier}]
+Abstrak: ${s.abstract || '(abstrak tidak tersedia)'}${s.fullText ? `\nCuplikan Teks Lengkap: ${s.fullText.slice(0, 1400)}` : ''}`
 ).join('\n\n')}`;
 
-    const result = await callAgentLLM(
-        'writer',
-        systemPrompt,
-        userPrompt
-    );
+            const result = await callAgentLLM('writer', systemPrompt, userPrompt);
+            if (!result) return null;
 
-    if (!result) return null;
+            try {
+                const cleaned = result
+                    .replace(/<think>[\s\S]*?<\/think>/gi, '')
+                    .replace(/```json/gi, '')
+                    .replace(/```/g, '')
+                    .trim();
+                const jsonMatch = cleaned.match(/\{[\s\S]*\}/);
+                if (!jsonMatch) return null;
+                const parsed = JSON.parse(jsonMatch[0]);
+                if (!Array.isArray(parsed.results)) return null;
 
-    try {
-        const cleaned = result
-            .replace(/```json/gi, '')
-            .replace(/```/g, '')
-            .trim();
+                const validIds = new Set(sources.map((_, i) => `SRC-${i + 1}`));
+                const categories = new Map();
 
-        const jsonMatch = cleaned.match(/\{[\s\S]*\}/);
+                for (const item of parsed.results) {
+                    const id = String(item.id || '').trim().toUpperCase();
+                    const category = String(item.category || '').trim().toUpperCase();
+                    if (
+                        !validIds.has(id) ||
+                        categories.has(id) ||
+                        !['RELEVAN', 'KONTEKS', 'TIDAK RELEVAN'].includes(category)
+                    ) {
+                        return null;
+                    }
+                    categories.set(id, {
+                        category,
+                        reason: String(item.reason || 'Tidak ada alasan yang diberikan.').trim()
+                    });
+                }
 
-        if (!jsonMatch) return null;
+                if (categories.size !== sources.length) return null;
 
-        const parsed = JSON.parse(jsonMatch[0]);
+                // Perbarui langsung objek sumber asli agar UI mengelompokkan RELEVAN / KONTEKS / TIDAK RELEVAN secara akurat.
+                sources.forEach((s, i) => {
+                    const assessment = categories.get(`SRC-${i + 1}`);
+                    s.relevanceCategory = assessment.category;
+                    s.relevanceReason = assessment.reason;
+                    if (assessment.category === 'TIDAK RELEVAN') {
+                        s.lockedOut = true;
+                        s.checked = false;
+                    } else {
+                        s.lockedOut = false;
+                    }
+                });
 
-        if (!Array.isArray(parsed.results)) return null;
+                sortArticleSources();
+                renderArticleSources();
 
-        const validIds = new Set(
-            sources.map((s, i) => `SRC-${i + 1}`)
-        );
+                return {
+                    relevant: sources.filter(s => s.relevanceCategory === 'RELEVAN'),
+                    context: sources.filter(s => s.relevanceCategory === 'KONTEKS'),
+                    irrelevant: sources.filter(s => s.relevanceCategory === 'TIDAK RELEVAN')
+                };
+            } catch (err) {
+                console.warn('Penyaringan sumber gagal:', err);
+                return null;
+            }
+        }
 
-        const categories = new Map();
+        async function evaluateArticleSourcesRelevance() {
+            const topic = document.getElementById('article-topic').value.trim();
+            if (!topic) { showToast('Masukkan topik artikel terlebih dahulu.', 'warn'); return null; }
 
-        for (const item of parsed.results) {
-            const id = String(item.id || '').trim();
-            const category = String(item.category || '')
-                .trim()
-                .toUpperCase();
-
-            if (
-                !validIds.has(id) ||
-                categories.has(id) ||
-                !['RELEVAN', 'KONTEKS', 'TIDAK RELEVAN'].includes(category)
-            ) {
+            // Ambil sumber yang sedang dicentang; jika belum ada yang dicentang, nilai seluruh sumber yang tampil.
+            let candidates = getSelectedArticleSources({ allowIrrelevant: true });
+            if (!candidates.length) {
+                const trustedOnly = document.getElementById('article-trusted-only').checked;
+                candidates = articleSources.filter(s => !trustedOnly || PRIORITY_INDEX_TIERS.includes(s.tier));
+            }
+            if (!candidates.length) {
+                showToast('Cari sumber terlebih dahulu sebelum menilai relevansi.', 'warn');
                 return null;
             }
 
-            categories.set(id, {
-                category,
-                reason: String(item.reason || 'Tidak ada alasan yang diberikan.')
-            });
+            articleAgent('writer', 'typing', `Menilai relevansi ${candidates.length} sumber...`);
+            setArticleStatus(`Menilai relevansi substantif ${candidates.length} sumber terhadap topik...`);
+
+            const evalResult = await filterArticleSources(topic, candidates);
+            if (!evalResult) {
+                articleAgent('writer', 'idle', 'Penilaian relevansi gagal');
+                setArticleStatus('Pemeriksaan relevansi gagal. Pastikan API key AI aktif di menu Akun AI.');
+                showToast('Pemeriksaan relevansi sumber gagal.', 'error');
+                return null;
+            }
+
+            const msg = `Relevan: ${evalResult.relevant.length} • Konteks: ${evalResult.context.length} • Tidak Relevan (diblokir): ${evalResult.irrelevant.length}.`;
+            articleAgent('writer', 'done', msg);
+            setArticleStatus(`Penilaian selesai — ${msg}`);
+            showToast(`Penilaian selesai. ${evalResult.irrelevant.length} sumber tidak relevan diblokir.`, 'success');
+            return evalResult;
         }
 
-        if (categories.size !== sources.length) return null;
-
-        return sources
-            .map((s, i) => {
-                const assessment = categories.get(`SRC-${i + 1}`);
-
+        function buildStyleGuidelines(style, lang) {
+            if (lang === 'en') {
                 return {
-                    ...s,
-                    relevanceCategory: assessment.category,
-                    relevanceReason: assessment.reason
-                };
-            })
-            .filter(s =>
-                s.relevanceCategory === 'RELEVAN' ||
-                s.relevanceCategory === 'KONTEKS'
-            );
-
-    } catch (err) {
-        console.warn('Penyaringan sumber gagal:', err);
-        return null;
-    }
-}
-
+                    akademik: 'Academic style: formal, objective, tightly scoped claims, structured with clear thematic subheadings (##) and cautious analytical tone.',
+                    populer: 'Popular media style: crisp, engaging narrative grounded strictly in verified evidence, clear journalistic flow, readable subheadings (##), zero sensationalism.',
+                    blog: 'Blog style: natural, approachable prose, concise paragraphs (3–4 sentences), smooth transitions, clean subheadings (##), concrete source-backed explanations.'
+                }[style] || 'Blog style: natural, concise, source-backed prose.';
+            }
+            return {
+                akademik: `Gaya AKADEMIK:
+- Gunakan Bahasa Indonesia baku ilmiah yang jernih, objektif, dan tidak bertele-tele.
+- Gunakan struktur subjudul sistematis (misalnya Pendahuluan/Konteks Masalah, pembahasan tematik berbasis bukti, hingga Penutup).
+- Batasi klaim secara ketat sesuai cakupan bukti; gunakan penanda kehati-hatian akademik bila bukti bersifat parsial.`,
+                populer: `Gaya POPULER UNTUK MEDIA:
+- Gunakan Bahasa Indonesia jurnalistik-historis yang tegas, lugas, dan enak dibaca khalayak luas tanpa sensasionalisme.
+- Mulai dengan paragraf pembuka yang kuat berbasis fakta sumber (bukan kalimat klise umum).
+- Gunakan subjudul komunikatif yang memandu alur baca secara logis.`,
+                blog: `Gaya BLOG:
+- Gunakan Bahasa Indonesia alami, hangat, mengalir, dan mudah dipahami pembaca umum tanpa terdengar kaku atau terjemahan mentah.
+- Tulis paragraf pendek dan padat (sekitar 3–4 kalimat per paragraf) dengan transisi halus antargagasan.
+- Gunakan subjudul yang rapi dan contoh konkret yang benar-benar ada di sumber (jangan mengarang cerita atau suasana).`
+            }[style] || 'Gaya blog yang alami, ringkas, dan akurat.';
+        }
 
         async function writeArticleDraft() {
-          
-let picked = getSelectedArticleSources();
+            const topic = document.getElementById('article-topic').value.trim();
+            if (!topic) {
+                showToast('Masukkan topik artikel terlebih dahulu.', 'warn');
+                return;
+            }
 
-if (!picked.length) {
-    showToast('Pilih minimal satu sumber.', 'warn');
-    return;
-}
+            const trustedOnly = document.getElementById('article-trusted-only').checked;
+            let picked = getSelectedArticleSources({ allowIrrelevant: false });
+            if (!picked.length) {
+                showToast('Pilih minimal satu sumber yang valid (bukan Tidak Relevan).', 'warn');
+                return;
+            }
 
-const topic = document.getElementById('article-topic').value.trim();
+            // Peringatkan jika ada sumber non-standar terpilih saat filter prioritas aktif
+            if (trustedOnly) {
+                const nonPriority = picked.filter(s => !PRIORITY_INDEX_TIERS.includes(s.tier));
+                if (nonPriority.length > 0) {
+                    picked = picked.filter(s => PRIORITY_INDEX_TIERS.includes(s.tier));
+                }
+                if (!picked.length) {
+                    showToast('Tidak ada sumber terstandar SINTA 1, SINTA 2, atau Scopus yang terpilih.', 'warn');
+                    return;
+                }
+            }
 
-if (!topic) {
-    showToast('Masukkan topik artikel terlebih dahulu.', 'warn');
-    return;
-}
+            // Pastikan seluruh sumber terpilih sudah dinilai relevansinya secara substantif
+            const needsEvaluation = picked.some(s => !s.relevanceCategory || s.relevanceCategory === 'BELUM DINILAI');
+            if (needsEvaluation) {
+                showToast('Menilai relevansi sumber terlebih dahulu...', 'info');
+                const evalRes = await filterArticleSources(topic, picked);
+                if (!evalRes) {
+                    showToast('Pemeriksaan relevansi gagal. Draf tidak dibuat.', 'error');
+                    return;
+                }
+            }
 
-showToast('Memeriksa relevansi sumber...', 'info');
+            // Pisahkan ketat: hanya RELEVAN & KONTEKS yang boleh masuk, TIDAK RELEVAN dicegah total!
+            const relevantSources = picked.filter(s => s.relevanceCategory === 'RELEVAN' && !s.lockedOut && ((s.abstract && s.abstract.length > 0) || (s.fullText && s.fullText.length > 0)));
+            const contextSources = picked.filter(s => s.relevanceCategory === 'KONTEKS' && !s.lockedOut && ((s.abstract && s.abstract.length > 0) || (s.fullText && s.fullText.length > 0)));
 
-const filteredSources = await filterArticleSources(topic, picked);
+            if (relevantSources.length === 0) {
+                showToast('Tidak ada sumber berkategori RELEVAN yang memiliki abstrak/teks lengkap. Sumber KONTEKS saja tidak cukup untuk membuktikan fakta khusus.', 'warn');
+                setArticleStatus('Draf dibatalkan: minimal 1 sumber RELEVAN (dengan abstrak atau teks lengkap) dibutuhkan agar artikel akurat.');
+                return;
+            }
 
-if (!filteredSources) {
-    showToast('Pemeriksaan sumber gagal. Draf tidak dibuat.', 'error');
-    return;
-}
-
-if (!filteredSources.length) {
-    showToast('Tidak ada sumber yang relevan.', 'warn');
-    return;
-}
-
-picked = filteredSources;
-
-showToast(
-    `${picked.length} sumber lolos pemeriksaan.`,
-    'success'
-);
-
+            // Gabungkan dengan ID SRC deterministik (RELEVAN dulu, lalu KONTEKS)
+            const orderedSources = [...relevantSources, ...contextSources];
+            const sourceMap = new Map();
+            orderedSources.forEach((s, idx) => sourceMap.set(idx + 1, s));
 
             const lang = document.getElementById('article-lang').value;
             const style = document.getElementById('article-style').value;
-            const len = document.getElementById('article-length').value;
+            const targetLen = Number(document.getElementById('article-length').value) || 1000;
             const langName = lang === 'id' ? 'Bahasa Indonesia' : 'English';
-            const styleText = {
-                blog: 'gaya blog: bahasa ringan, paragraf pendek, judul menarik, contoh konkret yang mudah dibayangkan',
-                akademik: 'gaya akademik: formal, terstruktur, klaim dibatasi sesuai bukti',
-                populer: 'gaya populer untuk media: ringkas, naratif, tegas'
-            }[style] || 'gaya blog';
+            const styleGuidelines = buildStyleGuidelines(style, lang);
 
-       
-const sourcesText = picked.map((s, i) =>
-    `[SRC-${i + 1}] ${s.authors} (${s.year}). ${s.title}. ${s.journal}.` +
-    `${s.volume ? ` Volume ${s.volume}` : ''}` +
-    `${s.issue ? ` (Nomor ${s.issue})` : ''}` +
-    `${s.firstPage ? `, halaman ${s.firstPage}${s.lastPage ? '–' + s.lastPage : ''}` : ''}.` +
-    `${s.doi ? ` https://doi.org/${s.doi}` : ''}
-Kategori relevansi: ${s.relevanceCategory || 'BELUM DINILAI'}
-Alasan penilaian: ${s.relevanceReason || 'Tidak tersedia'}
-Ringkasan abstrak: ${s.abstract}`
-).join('\n\n');
+            // Hitung kecukupan bahan agar artikel tidak dipaksakan panjang bila sumber terbatas
+            const totalEvidenceChars = orderedSources.reduce(
+                (acc, s) => acc + (s.abstract ? s.abstract.length : 0) + (s.fullText ? Math.min(s.fullText.length, 4000) : 0),
+                0
+            );
+            const hasFullText = orderedSources.some(s => s.fullText && s.fullText.length > 0);
+            const adaptiveNote = (relevantSources.length <= 2 && !hasFullText && totalEvidenceChars < 2400)
+                ? `CATATAN KECUKUPAN SUMBER: Bahan bukti saat ini terbatas (${relevantSources.length} sumber RELEVAN dari abstrak saja). JANGAN memaksakan mencapai ${targetLen} kata. Tulis ringkas dan padat (misalnya 350–650 kata) sesuai kecukupan bukti saja.`
+                : `Target panjang acuan adalah maksimal ± ${targetLen} kata. Jika bukti dari daftar sumber tidak mencukupi untuk mencapai ${targetLen} kata, JANGAN memaksakan panjang artikel—lebih baik lebih ringkas namun 100% akurat dan tidak berulang.`;
 
+            const formatSourceBlock = (s, idNum) => {
+                const evidenceBody = s.fullText
+                    ? `Abstrak: ${s.abstract || '(tidak tersedia)'}\nTeks Lengkap Sumber (cuplikan bukti):\n${s.fullText.slice(0, 4000)}`
+                    : `Ringkasan abstrak: ${s.abstract}`;
+                return `[SRC-${idNum}] [${s.relevanceCategory}] [${s.indexBadge || s.tier}]
+Metadata: ${s.authors} (${s.year || 't.t.'}). ${s.title}. ${s.journal}.${s.doi ? ` https://doi.org/${s.doi}` : ''}
+Alasan relevansi: ${s.relevanceReason || '-'}
+${evidenceBody}`;
+            };
 
-            
+            const relevantBlock = relevantSources.map((s, idx) => formatSourceBlock(s, idx + 1)).join('\n\n');
+            const contextBlock = contextSources.length > 0
+                ? contextSources.map((s, idx) => formatSourceBlock(s, relevantSources.length + idx + 1)).join('\n\n')
+                : '(Tidak ada sumber konteks tambahan)';
 
+            const sys = `Kamu adalah penulis dan penyunting artikel sejarah berbasis bukti ilmiah. Tulis dalam ${langName}.
 
+PROFIL GAYA PENULISAN:
+${styleGuidelines}
 
-const sys = `Kamu penulis artikel sejarah. Tulis dalam ${langName} dengan ${styleText}, sekitar ${len} kata.
+ATURAN PANJANG & KUALITAS BAHASA:
+- ${adaptiveNote}
+- Struktur judul dan subjudul harus rapi: awali dengan satu judul utama (# Judul Artikel yang spesifik), diikuti subjudul tematik (## Subjudul, dan ### jika perlu).
+- Setiap paragraf harus mengalir alami, runtut, dan membawa informasi baru. Hindari pengulangan gagasan, pembukaan klise ("Sejak zaman dahulu...", "Tidak dapat dipungkiri...", "Dalam perjalanan sejarah..."), dan kalimat terlalu umum.
+- Tulis dalam Bahasa Indonesia yang alami, hidup, jelas, dan enak dibaca (bukan bahasa robotik atau kaku).
 
-ATURAN PEMERIKSAAN SUMBER:
-1. Periksa relevansi setiap sumber berdasarkan judul dan ringkasan abstraknya sebelum menulis.
-2. Bedakan sumber yang membahas langsung topik utama, sumber yang hanya memberikan konteks umum, dan sumber yang tidak relevan.
-3. Jangan menggunakan sumber yang tidak relevan untuk mendukung klaim artikel.
-4. Sumber yang hanya membahas kota, peristiwa, tokoh, atau periode berbeda tidak boleh dijadikan bukti langsung untuk topik utama.
-5. Jangan menganggap dua peristiwa memiliki fakta atau kronologi yang sama hanya karena memiliki kemiripan.
-6. Jika sumber hanya memberikan konteks umum, gunakan hanya untuk menjelaskan konteks tersebut, bukan untuk membuktikan fakta khusus.
-7. Jika tidak tersedia sumber yang cukup untuk membahas topik utama, tulis artikel secara terbatas berdasarkan bukti yang tersedia. Jangan mengisi kekosongan dengan dugaan.
+ATURAN AKURASI SEJARAH (WAJIB DIPATUHI):
+1. Setiap klaim sejarah (peristiwa, tokoh, tahun, tempat, angka, kronologi, sebab-akibat, kebijakan) HARUS didukung oleh sumber yang benar-benar menyatakannya.
+2. DILARANG KERAS mengarang tahun, tokoh, tempat, kronologi, angka, persentase, statistik, kutipan, atau peristiwa yang tidak tertulis di daftar sumber.
+3. DILARANG mengubah dugaan, tafsir lemah, atau kekosongan bukti menjadi fakta pasti.
+4. Sumber berkategori RELEVAN boleh digunakan sebagai bukti utama sesuai isi abstrak/teksnya.
+5. Sumber berkategori KONTEKS HANYA boleh digunakan untuk menjelaskan latar belakang umum yang memang dibahas sumber tersebut. DILARANG memakai sumber KONTEKS sebagai bukti langsung untuk fakta khusus topik utama.
+6. Dilarang mendramatisasi suasana, dialog, atau perasaan tokoh sejarah yang tidak ada di sumber.
 
-ATURAN KATEGORI RELEVANSI:
-- RELEVAN: sumber membahas langsung topik utama dan dapat digunakan untuk mendukung klaim yang benar-benar tercakup dalam informasi sumber.
-- KONTEKS: sumber hanya boleh digunakan untuk menjelaskan latar belakang umum yang memang dibahas oleh sumber tersebut.
-- Sumber berkategori KONTEKS dilarang digunakan untuk membuktikan fakta khusus tentang lokasi, tokoh, peristiwa, kronologi, atau objek utama artikel.
-- Jangan menganggap kategori RELEVAN sebagai jaminan bahwa seluruh isi sumber mendukung semua klaim.
-- Jika judul dan abstrak tidak cukup untuk memastikan suatu fakta, jangan menuliskan fakta tersebut sebagai kepastian.
-- Sitasi harus ditempatkan pada kalimat yang benar-benar didukung oleh sumber bersangkutan.
+ATURAN PENANDA SITASI:
+7. Tandai setiap klaim faktual dengan ID sumber tepat seperti di daftar: [SRC-1], [SRC-2], dst.
+8. Sumber yang sama selalu memakai ID [SRC-x] yang sama. Jangan pernah menggunakan nomor biasa [1], [2] dan jangan membuat ID SRC baru yang tidak ada di daftar.
+9. TIDAK PERLU menulis bagian Daftar Pustaka di akhir artikel (Daftar Pustaka APA edisi ke-7 akan disusun otomatis oleh sistem dari metadata terverifikasi agar 100% akurat dan bebas rekayasa DOI/metadata).
+10. Kembalikan teks artikel saja tanpa kata pengantar atau catatan penutup dari AI.`;
 
-ATURAN PENULISAN ARTIKEL:
-8. Hanya gunakan informasi yang benar-benar didukung oleh daftar sumber.
-9. Dilarang mengarang fakta, tahun, nama, angka, lokasi, jalur transportasi, kronologi, DOI, atau kutipan.
-10. Jangan mengubah dugaan menjadi fakta sejarah.
-11. Setiap klaim faktual yang membutuhkan rujukan wajib diberi penanda ID sumber, misalnya [SRC-1] atau [SRC-2].
-12. Gunakan ID SRC persis seperti yang tercantum pada daftar sumber.
-13. Jika sumber yang sama dikutip kembali, gunakan ID SRC yang sama.
-14. Jangan menggunakan nomor sitasi biasa seperti [1], [2], atau [3] di dalam artikel.
-15. Jika sumber tidak cukup mendukung suatu klaim, hilangkan klaim tersebut.
-16. Jangan membuat deskripsi suasana, dialog, pengalaman masyarakat, atau gambaran kejadian masa lalu seolah-olah merupakan fakta jika tidak didukung sumber.
+            const user = `TOPIK ARTIKEL: ${topic}
 
-ATURAN DAFTAR PUSTAKA:
-17. Cantumkan hanya sumber yang benar-benar dikutip dalam artikel.
-18. Jangan menghilangkan sumber yang dikutip dan jangan memasukkan sumber yang tidak dikutip.
-19. Setiap referensi harus diawali ID SRC yang sesuai dengan sitasi di artikel.
-20. Gunakan format APA Style edisi ke-7.
-21. Tulis nama penulis atau lembaga berdasarkan metadata sumber. Jangan mengarang identitas penulis.
-22. Cantumkan tahun publikasi dan judul artikel sesuai metadata sumber.
-23. Cantumkan nama jurnal, volume, nomor edisi, dan rentang halaman jika datanya tersedia.
-24. Nama jurnal dan volume ditulis miring sesuai kaidah APA 7. Nomor edisi ditulis dalam tanda kurung setelah volume.
-25. Jika informasi volume, nomor edisi, atau halaman tidak tersedia, jangan mengarangnya.
-26. DOI harus ditulis sebagai tautan lengkap dengan format https://doi.org/xxxxx.
-27. Setiap referensi harus ditulis sebagai item tersendiri dan dipisahkan satu baris kosong.
-28. Urutkan referensi berdasarkan kemunculan pertama ID SRC dalam artikel.
-29. Pastikan setiap ID SRC yang dikutip memiliki satu entri di Daftar Pustaka.
+=== SUMBER RELEVAN (BOLEH UNTUK BUKTI UTAMA) ===
+${relevantBlock}
 
-PENTING:
-- ID SRC adalah identitas sumber, bukan nomor sitasi akhir.
-- Jangan mengubah, menukar, atau membuat ID SRC baru.
-- Jangan mengarang metadata bibliografi.
-- Jangan menggunakan sumber yang tidak mendukung klaim.
-- Kembalikan teks artikel saja, tanpa penjelasan tambahan.`;
+=== SUMBER KONTEKS (HANYA LATAR BELAKANG UMUM — DILARANG UNTUK BUKTI FAKTA KHUSUS) ===
+${contextBlock}`;
 
+            articleAgent('writer', 'typing', `Menulis draf (${relevantSources.length} relevan, ${contextSources.length} konteks)...`);
+            setArticleStatus(`Menulis draf dari ${relevantSources.length} sumber RELEVAN dan ${contextSources.length} sumber KONTEKS...`);
 
-
-            const user = `Topik: ${topic}\n\nDaftar sumber:\n${sourcesText}`;
-
-            articleAgent('writer', 'typing', 'Menulis draf dari sumber terpilih...');
-            setArticleStatus('Menulis draf dengan agen Writer...');
             const draft = await callAgentLLM('writer', sys, user);
             if (!draft) {
                 articleAgent('writer', 'idle', 'Draf gagal');
-                setArticleStatus('Draf gagal: pastikan OpenRouter key aktif di Akun AI.');
+                setArticleStatus('Draf gagal: pastikan OpenRouter atau Gemini API key aktif di Akun AI.');
                 return;
             }
-            articleAgent('writer', 'done', 'Draf selesai');
-            
-const finalDraft = renumberArticleCitations(draft.trim());
 
-document.getElementById('article-draft').value = finalDraft;
+            const cleanedDraft = draft.replace(/<think>[\s\S]*?<\/think>/gi, '').trim();
+            // Penomoran sitasi sesuai urutan kemunculan pertama + pembuatan Daftar Pustaka APA 7 deterministik
+            const finalDraft = renumberArticleCitations(cleanedDraft, sourceMap, lang);
 
-const verificationReport = verifyArticleCitations(finalDraft);
+            // Simpan peta nomor sitasi -> sumber untuk pemeriksaan klaim & konteks otomatis
+            const numberToSource = new Map();
+            const expandedBody = expandGroupedSrcTags(splitArticleBodyAndBibliography(cleanedDraft).bodyLines.join('\n'));
+            for (const m of expandedBody.matchAll(/\[SRC-(\d+)\]/gi)) {
+                const srcId = Number(m[1]);
+                if (sourceMap.has(srcId)) {
+                    const exists = [...numberToSource.values()].includes(sourceMap.get(srcId));
+                    if (!exists) {
+                        numberToSource.set(numberToSource.size + 1, sourceMap.get(srcId));
+                    }
+                }
+            }
+            lastDraftContext = { topic, lang, sourceMap, numberToSource };
 
-displayArticleVerification(verificationReport);
+            // Jika kolom Judul WordPress masih kosong, bantu isi dari # Judul pertama tanpa mengubah mekanisme WP
+            const wpTitleInput = document.getElementById('wp-post-title');
+            const firstH1 = finalDraft.match(/^#\s+(.+)$/m);
+            if (wpTitleInput && !wpTitleInput.value.trim() && firstH1) {
+                wpTitleInput.value = firstH1[1].trim();
+            }
 
-setArticleStatus(
-    verificationReport.isValid
-        ? 'Draf siap. Pemeriksaan sitasi dan daftar pustaka lolos.'
-        : 'Draf siap, tetapi ada sitasi atau daftar pustaka yang perlu diperiksa.'
-);
+            document.getElementById('article-draft').value = finalDraft;
+            updateArticleWordCount();
+            articleAgent('writer', 'done', 'Draf selesai & sitasi dinomori otomatis');
 
+            const verificationReport = verifyArticleCitations(finalDraft, lastDraftContext);
+            const claimAudit = await auditClaimsAgainstFullTextIfAvailable(finalDraft, lastDraftContext);
+            displayArticleVerification(verificationReport, claimAudit);
+
+            setArticleStatus(
+                verificationReport.isBibliographyEmpty
+                    ? 'Peringatan: Draf selesai tetapi Daftar Pustaka kosong (tidak ada sitasi valid). Periksa laporan di bawah.'
+                    : verificationReport.isValid
+                        ? 'Draf siap. Sitasi urut, Daftar Pustaka APA 7 tersusun otomatis dari metadata terverifikasi, dan pemeriksaan lolos.'
+                        : 'Draf siap, namun ada catatan sitasi/bukti yang perlu diperiksa pada laporan di bawah.'
+            );
+        }
+
+        async function auditClaimsAgainstFullTextIfAvailable(draftText, draftContext) {
+            const citedWithFullText = [];
+            if (draftContext && draftContext.numberToSource instanceof Map) {
+                for (const [num, src] of draftContext.numberToSource.entries()) {
+                    if (src && src.fullText && src.fullText.trim().length >= 80) {
+                        citedWithFullText.push({ num, src });
+                    }
+                }
+            } else {
+                // Fallback jika user baru menempel teks lengkap secara manual tanpa menulis ulang draf
+                articleSources.forEach((src, idx) => {
+                    if (src.fullText && src.fullText.trim().length >= 80) {
+                        citedWithFullText.push({ num: idx + 1, src });
+                    }
+                });
+            }
+
+            if (citedWithFullText.length === 0) {
+                return { mode: 'no-fulltext', fullTextSourceCount: 0, claims: [] };
+            }
+
+            const { bodyLines } = splitArticleBodyAndBibliography(draftText);
+            const bodyText = bodyLines.join('\n').trim();
+            if (!bodyText) return { mode: 'no-fulltext', fullTextSourceCount: 0, claims: [] };
+
+            const sysPrompt = `Kamu adalah auditor verifikasi klaim sejarah yang sangat ketat.
+Tugas:
+Periksa klaim-klaim faktual penting di dalam ARTIKEL yang mengutip nomor referensi yang memiliki TEKS LENGKAP SUMBER.
+Bandingkan setiap klaim dengan isi TEKS LENGKAP SUMBER secara objektif:
+- DIDUKUNG: klaim sesuai dan didukung langsung oleh teks sumber.
+- PERLU PELUNAKAN: inti klaim ada di sumber, tetapi pernyataan di artikel terlalu tegas, terlalu luas, atau menambahkan kesimpulan yang belum pasti.
+- TIDAK TERBUKTI: tahun, tokoh, angka, tempat, kronologi, atau klaim tidak ditemukan di teks sumber atau bertentangan dengannya.
+
+Batasi maksimal 10 klaim paling penting (utamakan klaim yang berisi tahun, angka, tokoh, kronologi, atau potensi ketidakcocokan).
+Kembalikan JSON valid saja:
+{"claims":[{"citation":"[1]","claim":"Ringkasan klaim singkat","status":"DIDUKUNG|PERLU PELUNAKAN|TIDAK TERBUKTI","note":"Catatan bukti singkat dari teks sumber"}]}`;
+
+            const sourcesPayload = citedWithFullText
+                .map(({ num, src }) => `REFERENSI [${num}] (${src.relevanceCategory || 'SUMBER'}): ${src.title} (${src.year || 't.t.'})\nTEKS LENGKAP:\n${src.fullText.slice(0, 4500)}`)
+                .join('\n\n---\n\n');
+
+            const userPrompt = `ARTIKEL:\n${bodyText.slice(0, 8000)}\n\nBUKTI TEKS LENGKAP SUMBER:\n${sourcesPayload}`;
+
+            const raw = await callAgentLLM('writer', sysPrompt, userPrompt);
+            if (!raw) {
+                return { mode: 'error', message: 'Model AI tidak merespons (cek Akun AI).', fullTextSourceCount: citedWithFullText.length, claims: [] };
+            }
+
+            try {
+                const cleaned = raw.replace(/<think>[\s\S]*?<\/think>/gi, '').replace(/```json/gi, '').replace(/```/g, '').trim();
+                const match = cleaned.match(/\{[\s\S]*\}/);
+                if (!match) throw new Error('Format JSON audit tidak valid');
+                const parsed = JSON.parse(match[0]);
+                return {
+                    mode: 'audited',
+                    fullTextSourceCount: citedWithFullText.length,
+                    claims: Array.isArray(parsed.claims) ? parsed.claims.slice(0, 12) : []
+                };
+            } catch (e) {
+                return { mode: 'error', message: e.message, fullTextSourceCount: citedWithFullText.length, claims: [] };
+            }
+        }
+
+        async function runFullArticleAudit() {
+            const draftEl = document.getElementById('article-draft');
+            const draftText = (draftEl?.value || '').trim();
+            if (!draftText) {
+                showToast('Draf artikel masih kosong.', 'warn');
+                return;
+            }
+            articleAgent('producer', 'typing', 'Memeriksa sitasi, daftar pustaka & klaim...');
+            setArticleStatus('Menjalankan pemeriksaan otomatis artikel...');
+
+            const report = verifyArticleCitations(draftText, lastDraftContext);
+            const claimAudit = await auditClaimsAgainstFullTextIfAvailable(draftText, lastDraftContext);
+            displayArticleVerification(report, claimAudit);
+
+            articleAgent('producer', 'done', report.isValid ? 'Audit artikel lolos' : 'Ada temuan audit');
+            setArticleStatus(
+                report.isBibliographyEmpty
+                    ? 'Peringatan: Daftar Pustaka kosong atau tidak ditemukan!'
+                    : report.isValid
+                        ? 'Pemeriksaan otomatis selesai: sitasi & daftar pustaka lolos.'
+                        : 'Pemeriksaan otomatis selesai: periksa item yang ditandai kuning/merah di laporan.'
+            );
         }
 
         async function verifyArticleDois() {
-           let picked = getSelectedArticleSources();
-if (!picked.length) {
-    showToast('Pilih minimal satu sumber.', 'warn');
-    return;
-}
+            const picked = getSelectedArticleSources({ allowIrrelevant: false });
+            if (!picked.length) {
+                showToast('Pilih minimal satu sumber yang valid untuk verifikasi DOI.', 'warn');
+                return;
+            }
 
-showToast('Memeriksa relevansi sumber...', 'info');
+            articleAgent('producer', 'typing', 'Verifikasi DOI & metadata Crossref...');
+            setArticleStatus(`Memverifikasi DOI & metadata ${picked.length} sumber lewat Crossref...`);
 
-const filteredSources = await filterArticleSources(topic, picked);
-
-if (!filteredSources) {
-    showToast('Pemeriksaan sumber gagal. Draf tidak dibuat.', 'error');
-    return;
-}
-
-if (!filteredSources.length) {
-    showToast('Tidak ada sumber yang relevan.', 'warn');
-    return;
-}
-
-picked = filteredSources;
-
-showToast(
-    `${picked.length} dari sumber terpilih lolos pemeriksaan.`,
-    'success'
-);
-
-            articleAgent('producer', 'typing', 'Verifikasi DOI lewat Crossref...');
-            setArticleStatus('Memverifikasi DOI lewat Crossref...');
+            let ok = 0;
             for (const s of picked) {
+                if (!isValidDoiFormat(s.doi)) {
+                    s.verified = false;
+                    continue;
+                }
                 try {
                     const path = s.doi.split('/').map(encodeURIComponent).join('/');
                     const res = await fetchWithTimeout(`https://api.crossref.org/works/${path}`, {}, 15000);
-                    s.verified = res.ok;
+                    if (res.ok) {
+                        const data = await res.json().catch(() => null);
+                        const msg = data?.message || {};
+                        s.verified = true;
+                        ok++;
+
+                        // Lengkapi metadata kosong hanya dari data resmi Crossref (tanpa mengarang).
+                        if (!s.volume && msg.volume) s.volume = String(msg.volume).trim();
+                        if (!s.issue && msg.issue) s.issue = String(msg.issue).trim();
+                        if (!s.firstPage && msg.page) {
+                            const pageParts = String(msg.page).split(/[-–]/).map(p => p.trim()).filter(Boolean);
+                            if (pageParts[0]) s.firstPage = pageParts[0];
+                            if (pageParts[1]) s.lastPage = pageParts[1];
+                        }
+                        if ((!s.journal || s.journal === 'Tanpa jurnal') && Array.isArray(msg['container-title']) && msg['container-title'][0]) {
+                            s.journal = msg['container-title'][0];
+                        }
+                        s.crossrefMeta = {
+                            journal: Array.isArray(msg['container-title']) ? msg['container-title'][0] : '',
+                            issns: Array.isArray(msg.ISSN) ? msg.ISSN : []
+                        };
+                        // Periksa ulang klasifikasi indeks jika Crossref membawa ISSN baru
+                        const recheck = classifyJournalIndex(s.rawLocation, s.sourceMeta, s.crossrefMeta);
+                        Object.assign(s, recheck);
+                    } else {
+                        s.verified = false;
+                    }
                 } catch {
                     s.verified = false;
                 }
             }
+
+            sortArticleSources();
             renderArticleSources();
-            const ok = picked.filter(s => s.verified).length;
             articleAgent('producer', 'done', `DOI valid ${ok}/${picked.length}`);
             articleAgent('social', 'done', 'Siap ditinjau manual, belum dipublikasikan');
-            setArticleStatus(`DOI terverifikasi: ${ok}/${picked.length}. Yang gagal jangan dipakai sebelum dicek manual.`);
+            setArticleStatus(`DOI terverifikasi via Crossref: ${ok}/${picked.length}. Metadata jurnal & ISSN yang cocok telah diperbarui.`);
+            showToast(`Verifikasi DOI selesai: ${ok}/${picked.length} valid.`, ok === picked.length ? 'success' : 'warn');
         }
 
         async function copyArticleDraft() {
