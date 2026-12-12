@@ -4728,7 +4728,7 @@ document.getElementById('wp-taxonomy-status').textContent =
                 search: topic,
                 filter: `type:article,has_doi:true,language:${lang},primary_topic.field.id:12`,
                 'per-page': '25',
-                select: 'id,display_name,publication_year,doi,authorships,abstract_inverted_index,primary_location,cited_by_count'
+                select: 'id,display_name,publication_year,doi,authorships,abstract_inverted_index,primary_location,cited_by_count,biblio'
             });
             if (key) params.set('api_key', key);
 
@@ -4746,6 +4746,10 @@ document.getElementById('wp-taxonomy-status').textContent =
                         doi: (w.doi || '').replace(/^https?:\/\/doi\.org\//, ''),
                         authors: (w.authorships || []).slice(0, 3).map(a => a.author?.display_name).filter(Boolean).join(', ') || 'Tanpa penulis',
                         journal: loc?.source?.display_name || 'Tanpa jurnal',
+                        volume: w.biblio?.volume || '',
+issue: w.biblio?.issue || '',
+firstPage: w.biblio?.first_page || '',
+lastPage: w.biblio?.last_page || '',
                         tier: sourceTier(loc),
                         abstract: reconstructAbstract(w.abstract_inverted_index),
                         cited: w.cited_by_count || 0,
@@ -4828,33 +4832,51 @@ document.getElementById('wp-taxonomy-status').textContent =
                 populer: 'gaya populer untuk media: ringkas, naratif, tegas'
             }[style] || 'gaya blog';
 
-           const sourcesText = picked.map((s, i) =>
-    `[SRC-${i + 1}] ${s.authors} (${s.year}). ${s.title}. ${s.journal}. doi:${s.doi}
+          const sourcesText = picked.map((s, i) =>
+    `[SRC-${i + 1}] ${s.authors} (${s.year}). ${s.title}. ${s.journal}.` +
+    `${s.volume ? ` Volume ${s.volume}` : ''}` +
+    `${s.issue ? ` (Nomor ${s.issue})` : ''}` +
+    `${s.firstPage ? `, halaman ${s.firstPage}${s.lastPage ? '–' + s.lastPage : ''}` : ''}.` +
+    `${s.doi ? ` https://doi.org/${s.doi}` : ''}
 Ringkasan abstrak: ${s.abstract}`
 ).join('\n\n');
 
             
 
+
 const sys = `Kamu penulis artikel sejarah. Tulis dalam ${langName} dengan ${styleText}, sekitar ${len} kata.
 
-Aturan wajib:
-1. Hanya gunakan informasi dari daftar sumber yang diberikan. Dilarang mengarang fakta, tahun, nama, angka, DOI, atau kutipan.
-2. Setiap klaim faktual yang membutuhkan rujukan wajib diberi penanda ID sumber, misalnya [SRC-1] atau [SRC-2].
-3. Gunakan ID SRC persis seperti yang tercantum pada daftar sumber. Jangan mengubah, menukar, atau membuat ID baru.
-4. Jika sumber yang sama dikutip kembali, gunakan ID SRC yang sama.
-5. Jangan menggunakan nomor sitasi biasa seperti [1], [2], atau [3] di dalam artikel.
-6. Pada bagian Daftar Pustaka, cantumkan hanya sumber yang benar-benar dikutip.
-7. Setiap referensi harus diawali ID yang sama dengan sitasi di artikel, misalnya [SRC-1] Nama Penulis (Tahun). Judul. Jurnal. DOI.
-8. Jangan menghilangkan sumber yang dikutip dan jangan memasukkan sumber yang tidak dikutip.
-9. Setiap referensi harus ditulis sebagai item tersendiri, dipisahkan satu baris kosong.
-10. Cantumkan nama penulis, tahun, judul artikel, nama jurnal, dan DOI hanya berdasarkan data sumber.
-11. Jika sumber tidak cukup mendukung suatu klaim, jangan membuat klaim tersebut.
-12. Kembalikan teks artikel saja, tanpa penjelasan tambahan.
+ATURAN PENULISAN ARTIKEL:
+1. Hanya gunakan informasi dari daftar sumber yang diberikan.
+2. Dilarang mengarang fakta, tahun, nama, angka, DOI, volume, nomor edisi, halaman, atau kutipan.
+3. Setiap klaim faktual yang membutuhkan rujukan wajib diberi penanda ID sumber, misalnya [SRC-1] atau [SRC-2].
+4. Gunakan ID SRC persis seperti yang tercantum pada daftar sumber.
+5. Jika sumber yang sama dikutip kembali, gunakan ID SRC yang sama.
+6. Jangan menggunakan nomor sitasi biasa seperti [1], [2], atau [3] di dalam artikel.
+7. Jika sumber tidak cukup mendukung suatu klaim, jangan membuat klaim tersebut.
+
+ATURAN DAFTAR PUSTAKA:
+8. Cantumkan hanya sumber yang benar-benar dikutip dalam artikel.
+9. Jangan menghilangkan sumber yang dikutip dan jangan memasukkan sumber yang tidak dikutip.
+10. Setiap referensi harus diawali ID SRC yang sesuai dengan sitasi di artikel.
+11. Gunakan format APA Style edisi ke-7 untuk setiap referensi.
+12. Tulis nama penulis atau lembaga berdasarkan metadata sumber. Jangan mengarang atau memperpendek nama lembaga.
+13. Cantumkan tahun publikasi dan judul artikel sesuai metadata sumber.
+14. Cantumkan nama jurnal, volume, nomor edisi, dan rentang halaman jika datanya tersedia.
+15. Nama jurnal dan volume ditulis miring sesuai kaidah APA 7. Nomor edisi ditulis dalam tanda kurung setelah volume.
+16. Jika informasi volume, nomor edisi, atau halaman tidak tersedia, jangan mengarangnya dan jangan membuat placeholder.
+17. DOI harus ditulis sebagai tautan lengkap dengan format https://doi.org/xxxxx.
+18. Jangan menulis DOI dengan format doi:xxxxx.
+19. Setiap referensi harus ditulis sebagai item tersendiri dan dipisahkan satu baris kosong.
+20. Urutkan referensi berdasarkan kemunculan pertama ID SRC dalam artikel.
+21. Pastikan setiap ID SRC yang dikutip memiliki satu entri di Daftar Pustaka.
 
 PENTING:
 - ID SRC adalah identitas sumber, bukan nomor sitasi akhir.
 - Jangan mengubah ID SRC menjadi angka.
-- Pastikan setiap ID yang dikutip memiliki entri di Daftar Pustaka.`;
+- Jangan mengubah atau membuat ID SRC baru.
+- Jangan mengarang metadata bibliografi yang tidak tersedia.
+- Kembalikan teks artikel saja, tanpa penjelasan tambahan.`;
 
 
             const user = `Topik: ${topic}\n\nDaftar sumber:\n${sourcesText}`;
