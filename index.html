@@ -4744,7 +4744,9 @@ document.getElementById('wp-taxonomy-status').textContent =
                         title: w.display_name || '(tanpa judul)',
                         year: w.publication_year || 's.a.',
                         doi: (w.doi || '').replace(/^https?:\/\/doi\.org\//, ''),
-                        authors: (w.authorships || []).slice(0, 3).map(a => a.author?.display_name).filter(Boolean).join(', ') || 'Tanpa penulis',
+                       authors: [...new Set((w.authorships || [])
+    .map(a => a.author?.display_name)
+    .filter(Boolean))].join(', ') || 'Tanpa penulis',
                         journal: loc?.source?.display_name || 'Tanpa jurnal',
                         volume: w.biblio?.volume || '',
 issue: w.biblio?.issue || '',
