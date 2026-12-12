@@ -4253,8 +4253,83 @@ Aturan Wajib:
             } catch (e) { showToast('Gagal menyimpan token di browser.', 'error'); }
         }
 
+function renumberArticleCitations(text) {
+    const lines = String(text || '').replace(/\r/g, '').split('\n');
+
+    const bibliographyIndex = lines.findIndex(line =>
+        /^(?:#{1,3}\s*)?(Daftar Pustaka|Referensi|Bibliografi)\s*:?\s*$/i.test(line.trim())
+    );
+
+    if (bibliographyIndex === -1) return text;
+
+    const body = lines.slice(0, bibliographyIndex);
+    const heading = lines[bibliographyIndex];
+    const bibliographyLines = lines.slice(bibliographyIndex + 1);
+
+    const numberMap = new Map();
+    const entries = [];
+    let currentEntry = null;
+
+    // Membaca semua referensi.
+    for (const line of bibliographyLines) {
+        const trimmed = line.trim();
+        if (!trimmed) continue;
+
+        const match = trimmed.match(/^(\d+)[.)]\s*(.+)$/);
+
+        if (match) {
+            if (currentEntry) entries.push(currentEntry);
+
+            currentEntry = {
+                oldNumber: Number(match[1]),
+                text: match[2]
+            };
+        } else if (currentEntry) {
+            currentEntry.text += ' ' + trimmed;
+        }
+    }
+
+    if (currentEntry) entries.push(currentEntry);
+
+    // Menentukan nomor berdasarkan urutan sitasi pertama muncul.
+    const bodyText = body.join('\n');
+
+    for (const match of bodyText.matchAll(/\[(\d+)\]/g)) {
+        const oldNumber = Number(match[1]);
+
+        if (!numberMap.has(oldNumber)) {
+            numberMap.set(oldNumber, numberMap.size + 1);
+        }
+    }
+
+    // Mengganti nomor sitasi di dalam artikel.
+    const updatedBody = bodyText.replace(/\[(\d+)\]/g, (match, number) => {
+        const newNumber = numberMap.get(Number(number));
+        return newNumber ? `[${newNumber}]` : match;
+    });
+
+    // Menyusun ulang Daftar Pustaka sesuai urutan sitasi.
+    const updatedEntries = entries
+        .filter(entry => numberMap.has(entry.oldNumber))
+        .sort((a, b) =>
+            numberMap.get(a.oldNumber) - numberMap.get(b.oldNumber)
+        )
+        .map(entry =>
+            `${numberMap.get(entry.oldNumber)}. ${entry.text}`
+        );
+
+    return [
+        updatedBody,
+        '',
+        heading,
+        '',
+        updatedEntries.join('\n\n')
+    ].join('\n');
+}
+
       
 function articleTextToHtml(text) {
+    text = renumberArticleCitations(text);
     const escapeHtml = value => value.replace(/[&<>"]/g, ch => ({
         '&': '&amp;',
         '<': '&lt;',
