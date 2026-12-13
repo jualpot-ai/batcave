@@ -522,7 +522,7 @@
             <div class="px-5 py-4 border-b border-slate-700/70 flex items-center justify-between">
                 <div>
                     <h3 class="text-sm font-bold text-fuchsia-300 font-tactical">📚 ARTIKEL: RISET → DRAF → VERIFIKASI</h3>
-                    <p class="text-[11px] text-slate-400 mt-0.5">Sumber dari OpenAlex dan Crossref. Tidak ada posting otomatis; tinjau dulu sebelum dipublikasikan.</p>
+                    <p class="text-[11px] text-slate-400 mt-0.5">Sumber paralel dari OpenAlex, Crossref, dan DOAJ dengan registri jurnal terpusat &amp; kustom. Tidak ada posting otomatis; tinjau dulu sebelum dipublikasikan.</p>
                 </div>
                 <button onclick="toggleModal('article-modal', false)" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300">✕</button>
             </div>
@@ -579,11 +579,18 @@
                         </label>
                     </div>
                     <details class="rounded-lg bg-slate-950/80 border border-slate-800 px-3 py-2 text-[11px] text-slate-300">
-                        <summary class="cursor-pointer font-semibold text-fuchsia-300 select-none">⚙️ Registri Indeks Jurnal Kustom (SINTA 1 / SINTA 2 / Scopus)</summary>
+                        <summary class="cursor-pointer font-semibold text-fuchsia-300 select-none">⚙️ Registri Indeks Jurnal Terpusat &amp; Kustom (SINTA 1 / SINTA 2 / Scopus)</summary>
                         <p class="text-[10px] text-slate-400 mt-1.5 leading-relaxed">
-                            Status indeks diperiksa melalui metadata penuh OpenAlex (<code>/sources</code>), Crossref, dan registri di bawah. Tambahkan jurnal SINTA 1, SINTA 2, atau Scopus yang sudah Anda verifikasi (satu per baris, format: <code>ISSN|Nama Jurnal|SINTA 1</code>, <code>ISSN|Nama Jurnal|SINTA 2</code>, atau <code>ISSN|Nama Jurnal|Scopus</code>). ISSN boleh dikosongkan jika hanya memakai nama jurnal (contoh: <code>|Paramita: Historical Studies Journal|SINTA 1</code>).
+                            Status indeks diperiksa otomatis dari <strong>Registri Kustom lokal</strong> (prioritas tertinggi), <strong>Registri JSON terpusat</strong> (cache 24 jam), metadata penuh OpenAlex (<code>/sources</code>), Crossref, dan DOAJ. Tambahkan jurnal terverifikasi satu per baris dengan format: <code>ISSN|Nama Jurnal|SINTA 1</code>, <code>ISSN|Nama Jurnal|SINTA 2</code>, atau <code>ISSN|Nama Jurnal|Scopus</code> (bisa beberapa ISSN dipisah koma, atau kosongkan ISSN jika hanya memakai nama jurnal).
                         </p>
-                        <textarea id="article-journal-registry" rows="4" placeholder="0854-0039|Paramita: Historical Studies Journal|SINTA 1&#10;2502-7166|Jurnal Sejarah|SINTA 2" class="w-full mt-2 bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-2 text-[11px] text-slate-200 mono"></textarea>
+                        <div class="mt-2 space-y-1">
+                            <label for="article-remote-registry-url" class="block text-[10px] font-semibold text-slate-300">URL Registri JSON Terpusat (Auto-Fetch, cache 24 jam)</label>
+                            <div class="flex flex-wrap gap-1.5">
+                                <input id="article-remote-registry-url" type="url" placeholder="https://pelajaransejarah.com/data/journal-registry.json" class="flex-1 min-w-[200px] bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-[11px] text-slate-200 mono">
+                                <button type="button" onclick="refreshRemoteJournalRegistry(true)" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-cyan-200 font-semibold text-[11px]">Muat Ulang JSON</button>
+                            </div>
+                        </div>
+                        <textarea id="article-journal-registry" rows="4" placeholder="0854-0039, 2407-8700|Paramita: Historical Studies Journal|SINTA 1&#10;2502-7166|Jurnal Sejarah|SINTA 2" class="w-full mt-2 bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-2 text-[11px] text-slate-200 mono"></textarea>
                         <div class="flex flex-wrap items-center gap-2 mt-2">
                             <button type="button" onclick="saveCustomJournalRegistry()" class="px-3 py-1.5 rounded-lg bg-fuchsia-500/20 hover:bg-fuchsia-500/30 border border-fuchsia-400/40 text-fuchsia-200 font-semibold text-[11px]">Simpan Registri &amp; Klasifikasi Ulang</button>
                             <span id="article-registry-status" class="text-[10px] text-slate-400"></span>
@@ -1743,7 +1750,7 @@ Aturan Wajib:
             camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.1, 100);
             renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
             renderer.setSize(window.innerWidth, window.innerHeight);
-            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, window.innerWidth < 768 ? 1.25 : 1.5));
             renderer.shadowMap.enabled = true;
             renderer.shadowMap.type = THREE.PCFSoftShadowMap;
             container.appendChild(renderer.domElement);
@@ -2289,7 +2296,7 @@ Aturan Wajib:
                 camera.fov = aspect < 0.75 ? 60 : (aspect < 1.0 ? 54 : 48);
                 camera.updateProjectionMatrix();
                 renderer.setSize(w, h);
-                renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, w < 768 ? 1.5 : 2));
+                renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, w < 768 ? 1.25 : 1.5));
             };
             updateResponsiveCamera();
             setCameraPreset('overview');
@@ -2338,8 +2345,15 @@ Aturan Wajib:
             el.classList.remove('hidden');
         }
 
-        function animateLoop() {
+        let batcaveLastFrameAt = 0;
+        let batcaveAnimationStarted = false;
+        function animateLoop(timestamp = 0) {
+            if (document.hidden) { batcaveAnimationStarted = false; return; }
+            if (!batcaveAnimationStarted) batcaveAnimationStarted = true;
             requestAnimationFrame(animateLoop);
+            const frameInterval = window.innerWidth < 768 ? 1000 / 30 : 1000 / 40;
+            if (timestamp && timestamp - batcaveLastFrameAt < frameInterval) return;
+            batcaveLastFrameAt = timestamp || performance.now();
             const dt = Math.min(clock.getDelta(), 0.05);
             const elapsed = clock.getElapsedTime();
 
@@ -4171,6 +4185,13 @@ Aturan Wajib:
         // =========================================================================
         // 9. INITIALIZE ON WINDOW LOAD
         // =========================================================================
+        document.addEventListener('visibilitychange', () => {
+            if (!document.hidden && !batcaveAnimationStarted && renderer && clock) {
+                clock.getDelta();
+                requestAnimationFrame(animateLoop);
+            }
+        });
+
         window.onload = function () {
             loadAllConfigs();
             loadWordPressPublisherConfig();
@@ -4190,8 +4211,22 @@ Aturan Wajib:
         const WORDPRESS_PUBLISH_ENDPOINT = 'https://pelajaransejarah.com/batcave-api/publish_api_v2.php';
         let currentWordPressPostId = null;
         const STORAGE_KEY_JOURNAL_REGISTRY = 'batcave_journal_index_registry_v1';
+        const STORAGE_KEY_REMOTE_REGISTRY_URL = 'batcave_remote_journal_registry_url_v1';
+        const STORAGE_KEY_REMOTE_REGISTRY_CACHE = 'batcave_remote_journal_registry_cache_v1';
+        const DEFAULT_REMOTE_REGISTRY_URL = 'https://pelajaransejarah.com/data/journal-registry.json';
+        const REMOTE_REGISTRY_CACHE_TTL_MS = 24 * 60 * 60 * 1000; // 24 jam
+        const MULTI_SOURCE_CONTACT_EMAIL = 'admin@pelajaransejarah.com';
         const PRIORITY_INDEX_TIERS = ['SINTA 1', 'SINTA 2', 'Scopus'];
         const TRUSTED_TIERS = PRIORITY_INDEX_TIERS;
+        let mergedJournalRegistry = {
+            byIssn: new Map(),
+            byName: new Map(),
+            remoteCount: 0,
+            localCount: 0,
+            loadedRemote: false,
+            remoteStatus: 'belum dimuat'
+        };
+        let lastSearchProviderSummary = '';
         let lastDraftContext = null;
         let articleSources = [];
         let generatedArticleImage = null;
@@ -4665,7 +4700,9 @@ function verifyArticleCitations(text, draftContext = lastDraftContext) {
         apaDoiIssues,
         contextWarnings,
         ungroundedYearWarnings,
-        isValid: !hasBlockingError && apaDoiIssues.length === 0 && contextWarnings.length === 0
+        isValid: !hasBlockingError && apaDoiIssues.length === 0 && contextWarnings.length === 0,
+        hasReviewWarnings: ungroundedYearWarnings.length > 0,
+        validationScope: 'Pemeriksaan struktur sitasi dan daftar pustaka; bukan verifikasi menyeluruh atas kebenaran sejarah.'
     };
 }
 
@@ -4685,14 +4722,22 @@ function displayArticleVerification(report, claimAudit = null) {
         if (report.isBibliographyEmpty) {
             badge.textContent = 'PERINGATAN: DAFTAR PUSTAKA KOSONG';
             badge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-500/20 text-rose-300 border border-rose-400/40';
+        } else if (report.isValid && report.hasReviewWarnings) {
+            badge.textContent = 'STRUKTUR LOLOS • TAHUN PERLU DITINJAU';
+            badge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/20 text-amber-300 border border-amber-400/40';
         } else if (report.isValid) {
-            badge.textContent = 'LOLOS PEMERIKSAAN';
+            badge.textContent = 'STRUKTUR SITASI LOLOS';
             badge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-400/40';
         } else {
             badge.textContent = 'PERLU DIPERIKSA';
             badge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/20 text-amber-300 border border-amber-400/40';
         }
     }
+
+    const scopeNote = document.createElement('div');
+    scopeNote.className = 'p-2 rounded-lg bg-sky-500/10 border border-sky-400/20 text-sky-200 text-[10px]';
+    scopeNote.textContent = 'Catatan: hasil ini memeriksa struktur sitasi/daftar pustaka dan beberapa indikator otomatis. Ini bukan bukti bahwa seluruh fakta sejarah sudah benar.';
+    results.appendChild(scopeNote);
 
     if (report.isBibliographyEmpty) {
         const alertBanner = document.createElement('div');
@@ -4776,7 +4821,14 @@ function displayArticleVerification(report, claimAudit = null) {
     });
 
     if (claimBox && claimResults) {
-        if (claimAudit && claimAudit.mode === 'audited') {
+        if (claimAudit && claimAudit.mode === 'no-fulltext') {
+            claimBox.classList.remove('hidden');
+            claimResults.innerHTML = '';
+            const note = document.createElement('div');
+            note.className = 'text-amber-300';
+            note.textContent = 'Belum dapat memeriksa dukungan klaim secara langsung karena teks lengkap sumber tidak tersedia. Periksa abstrak, artikel asli, dan halaman sumber secara manual.';
+            claimResults.appendChild(note);
+        } else if (claimAudit && claimAudit.mode === 'audited') {
             claimBox.classList.remove('hidden');
             claimResults.innerHTML = '';
             const meta = document.createElement('div');
@@ -5219,7 +5271,12 @@ document.getElementById('wp-taxonomy-status').textContent =
         }
 
         function normalizeJournalText(str) {
-            return String(str || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+            return String(str || '')
+                .toLowerCase()
+                .normalize('NFKD')
+                .replace(/[\u0300-\u036f]/g, '')
+                .replace(/[^a-z0-9]+/g, ' ')
+                .trim();
         }
 
         function normalizeIssn(str) {
@@ -5227,24 +5284,53 @@ document.getElementById('wp-taxonomy-status').textContent =
             return cleaned.length === 8 ? `${cleaned.slice(0, 4)}-${cleaned.slice(4)}` : '';
         }
 
+        function normalizeRegistryTier(rawTier) {
+            const t = String(rawTier || '').trim().toUpperCase();
+            if (/^SINTA\s*1$/i.test(t)) return 'SINTA 1';
+            if (/^SINTA\s*2$/i.test(t)) return 'SINTA 2';
+            if (/^SCOPUS$/i.test(t)) return 'Scopus';
+            return '';
+        }
+
+        function stripXmlTags(text) {
+            return String(text || '')
+                .replace(/<[^>]+>/g, ' ')
+                .replace(/&amp;/g, '&')
+                .replace(/&lt;/g, '<')
+                .replace(/&gt;/g, '>')
+                .replace(/&quot;/g, '"')
+                .replace(/&#39;/g, "'")
+                .replace(/\s+/g, ' ')
+                .trim();
+        }
+
+        function getRemoteRegistryUrl() {
+            const input = document.getElementById('article-remote-registry-url');
+            const inputVal = input ? input.value.trim() : '';
+            if (inputVal) return inputVal;
+            try {
+                const saved = localStorage.getItem(STORAGE_KEY_REMOTE_REGISTRY_URL);
+                if (saved !== null) return saved.trim();
+            } catch {}
+            return DEFAULT_REMOTE_REGISTRY_URL;
+        }
+
         function getCustomJournalRegistry() {
             const entries = [];
             try {
                 const raw = localStorage.getItem(STORAGE_KEY_JOURNAL_REGISTRY) || '';
-                for (const line of raw.split('\n')) {
+                for (const line of raw.split(/\r?\n/)) {
                     const trimmed = line.trim();
                     if (!trimmed || trimmed.startsWith('#')) continue;
                     const parts = trimmed.split('|').map(p => p.trim());
                     if (parts.length < 3) continue;
-                    const issn = normalizeIssn(parts[0]);
+                    const issns = parts[0]
+                        ? parts[0].split(/[,;]/).map(normalizeIssn).filter(Boolean)
+                        : [];
                     const name = normalizeJournalText(parts[1]);
-                    const rawTier = parts[2].toUpperCase();
-                    let tier = '';
-                    if (/^SINTA\s*1$/i.test(rawTier)) tier = 'SINTA 1';
-                    else if (/^SINTA\s*2$/i.test(rawTier)) tier = 'SINTA 2';
-                    else if (/^SCOPUS$/i.test(rawTier)) tier = 'Scopus';
-                    if (tier && (issn || name)) {
-                        entries.push({ issn, name, tier });
+                    const tier = normalizeRegistryTier(parts[2]);
+                    if (tier && (issns.length > 0 || name)) {
+                        entries.push({ issns, issn: issns[0] || '', name, rawName: parts[1], tier, origin: 'Registri' });
                     }
                 }
             } catch (e) {
@@ -5253,32 +5339,182 @@ document.getElementById('wp-taxonomy-status').textContent =
             return entries;
         }
 
+        async function fetchRemoteJournalRegistry(forceRefresh = false) {
+            const url = getRemoteRegistryUrl();
+            if (!url) {
+                return { journals: [], status: 'URL terpusat kosong' };
+            }
+
+            if (!forceRefresh) {
+                try {
+                    const cached = JSON.parse(localStorage.getItem(STORAGE_KEY_REMOTE_REGISTRY_CACHE) || 'null');
+                    if (
+                        cached &&
+                        cached.url === url &&
+                        Array.isArray(cached.journals) &&
+                        (Date.now() - Number(cached.fetchedAt || 0)) < REMOTE_REGISTRY_CACHE_TTL_MS
+                    ) {
+                        return { journals: cached.journals, status: `cache (${cached.journals.length} jurnal)` };
+                    }
+                } catch {}
+            }
+
+            try {
+                const res = await fetchWithTimeout(url, {}, 8000);
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                const data = await res.json();
+                const journals = Array.isArray(data)
+                    ? data
+                    : (Array.isArray(data?.journals) ? data.journals : []);
+
+                try {
+                    localStorage.setItem(STORAGE_KEY_REMOTE_REGISTRY_CACHE, JSON.stringify({
+                        url,
+                        fetchedAt: Date.now(),
+                        version: data?.version || '',
+                        journals
+                    }));
+                } catch {}
+                return { journals, status: `terpusat (${journals.length} jurnal)` };
+            } catch (err) {
+                console.warn('Gagal memuat registri jurnal remote, memakai cache/lokal:', err?.message || err);
+                try {
+                    const stale = JSON.parse(localStorage.getItem(STORAGE_KEY_REMOTE_REGISTRY_CACHE) || 'null');
+                    if (stale && stale.url === url && Array.isArray(stale.journals) && stale.journals.length > 0) {
+                        return { journals: stale.journals, status: `cache lama (${stale.journals.length} jurnal)` };
+                    }
+                } catch {}
+                return { journals: [], status: 'remote tidak tersedia (hanya lokal)' };
+            }
+        }
+
+        function rebuildMergedJournalRegistrySync(remoteJournals = null) {
+            const byIssn = new Map();
+            const byName = new Map();
+            let remoteList = remoteJournals;
+
+            if (!Array.isArray(remoteList)) {
+                try {
+                    const cached = JSON.parse(localStorage.getItem(STORAGE_KEY_REMOTE_REGISTRY_CACHE) || 'null');
+                    remoteList = cached?.url === getRemoteRegistryUrl() && Array.isArray(cached?.journals) ? cached.journals : [];
+                } catch {
+                    remoteList = [];
+                }
+            }
+
+            let remoteCount = 0;
+            for (const item of remoteList) {
+                const tier = normalizeRegistryTier(item?.tier);
+                if (!tier) continue;
+                const issnList = (Array.isArray(item.issns) ? item.issns : (item.issn ? [item.issn] : []))
+                    .map(normalizeIssn)
+                    .filter(Boolean);
+                const normName = normalizeJournalText(item?.name);
+                if (issnList.length === 0 && !normName) continue;
+
+                const record = { tier, origin: 'Registri Terpusat', name: item.name || '' };
+                for (const issn of issnList) byIssn.set(issn, record);
+                if (normName) byName.set(normName, record);
+                remoteCount++;
+            }
+
+            // Registri kustom lokal menimpa registri terpusat (prioritas tertinggi)
+            const localEntries = getCustomJournalRegistry();
+            for (const entry of localEntries) {
+                const record = { tier: entry.tier, origin: 'Registri', name: entry.rawName || entry.name };
+                for (const issn of entry.issns) byIssn.set(issn, record);
+                if (entry.name) byName.set(entry.name, record);
+            }
+
+            mergedJournalRegistry = {
+                byIssn,
+                byName,
+                remoteCount,
+                localCount: localEntries.length,
+                loadedRemote: remoteCount > 0 || mergedJournalRegistry.loadedRemote,
+                remoteStatus: mergedJournalRegistry.remoteStatus
+            };
+            return mergedJournalRegistry;
+        }
+
+        async function initJournalRegistry(forceRefreshRemote = false) {
+            const remote = await fetchRemoteJournalRegistry(forceRefreshRemote);
+            mergedJournalRegistry.remoteStatus = remote.status;
+            const reg = rebuildMergedJournalRegistrySync(remote.journals);
+            reg.loadedRemote = true;
+            reg.remoteStatus = remote.status;
+            updateRegistryStatusUI();
+            return reg;
+        }
+
+        function updateRegistryStatusUI() {
+            const st = document.getElementById('article-registry-status');
+            if (!st) return;
+            const localCount = getCustomJournalRegistry().length;
+            const remoteCount = mergedJournalRegistry.remoteCount || 0;
+            const remoteNote = mergedJournalRegistry.remoteStatus ? ` • JSON: ${mergedJournalRegistry.remoteStatus}` : '';
+            st.textContent = `${localCount} kustom + ${remoteCount} terpusat aktif${remoteNote}.`;
+        }
+
         function loadCustomJournalRegistryUI() {
             const ta = document.getElementById('article-journal-registry');
-            const st = document.getElementById('article-registry-status');
-            if (!ta) return;
+            const urlEl = document.getElementById('article-remote-registry-url');
             try {
-                ta.value = localStorage.getItem(STORAGE_KEY_JOURNAL_REGISTRY) || '';
-                const count = getCustomJournalRegistry().length;
-                if (st) st.textContent = count ? `${count} jurnal kustom aktif.` : 'Belum ada entri kustom.';
+                if (urlEl) {
+                    const savedUrl = localStorage.getItem(STORAGE_KEY_REMOTE_REGISTRY_URL);
+                    urlEl.value = savedUrl !== null ? savedUrl : DEFAULT_REMOTE_REGISTRY_URL;
+                }
+                if (ta) {
+                    ta.value = localStorage.getItem(STORAGE_KEY_JOURNAL_REGISTRY) || '';
+                }
+                rebuildMergedJournalRegistrySync();
+                updateRegistryStatusUI();
             } catch {}
+        }
+
+        function reclassifyAllArticleSources() {
+            articleSources.forEach(s => {
+                const cls = classifyJournalIndex(s.rawLocation, s.sourceMeta, s.crossrefMeta, {
+                    issns: s.issns,
+                    journal: s.journal,
+                    isInDoaj: s.isInDoaj,
+                    providers: s.providers
+                });
+                Object.assign(s, cls);
+            });
+            sortArticleSources();
+            renderArticleSources();
+        }
+
+        async function refreshRemoteJournalRegistry(showNotification = true) {
+            const urlEl = document.getElementById('article-remote-registry-url');
+            if (urlEl) {
+                try { localStorage.setItem(STORAGE_KEY_REMOTE_REGISTRY_URL, urlEl.value.trim()); } catch {}
+            }
+            const reg = await initJournalRegistry(true);
+            if (articleSources.length > 0) reclassifyAllArticleSources();
+            if (showNotification) {
+                showToast(
+                    reg.remoteCount > 0
+                        ? `Registri JSON terpusat dimuat (${reg.remoteCount} jurnal).`
+                        : `Registri JSON tidak memuat entri baru (${reg.remoteStatus}).`,
+                    reg.remoteCount > 0 ? 'success' : 'warn'
+                );
+            }
         }
 
         function saveCustomJournalRegistry() {
             const ta = document.getElementById('article-journal-registry');
-            const st = document.getElementById('article-registry-status');
+            const urlEl = document.getElementById('article-remote-registry-url');
             if (!ta) return;
             try {
                 localStorage.setItem(STORAGE_KEY_JOURNAL_REGISTRY, ta.value.trim());
+                if (urlEl) localStorage.setItem(STORAGE_KEY_REMOTE_REGISTRY_URL, urlEl.value.trim());
+                rebuildMergedJournalRegistrySync();
+                updateRegistryStatusUI();
+                reclassifyAllArticleSources();
                 const count = getCustomJournalRegistry().length;
-                if (st) st.textContent = `${count} jurnal kustom tersimpan.`;
-                articleSources.forEach(s => {
-                    const cls = classifyJournalIndex(s.rawLocation, s.sourceMeta, s.crossrefMeta);
-                    Object.assign(s, cls);
-                });
-                sortArticleSources();
-                renderArticleSources();
-                showToast(`Registri jurnal disimpan (${count} entri).`, 'success');
+                showToast(`Registri jurnal disimpan (${count} entri kustom + ${mergedJournalRegistry.remoteCount} terpusat).`, 'success');
             } catch {
                 showToast('Gagal menyimpan registri jurnal di browser.', 'error');
             }
@@ -5296,6 +5532,7 @@ document.getElementById('wp-taxonomy-status').textContent =
         function openArticleModal() {
             document.getElementById('article-openalex-key').value = localStorage.getItem(STORAGE_KEY_OPENALEX) || '';
             loadCustomJournalRegistryUI();
+            initJournalRegistry(false).catch(() => {});
             updateArticleWordCount();
             setAgentRoles(true);
             setArticleBusy(false);
@@ -5330,13 +5567,14 @@ document.getElementById('wp-taxonomy-status').textContent =
         }
 
         // Pemeriksaan status indeks jurnal yang akurat berbasis:
-        // 1) Registri Kustom SINTA 1 / SINTA 2 / Scopus (ISSN & Nama Jurnal)
+        // 1) Registri Kustom lokal & Registri JSON terpusat (ISSN & Nama Jurnal)
         // 2) Metadata penuh OpenAlex (/sources): listed_in, is_core, is_in_doaj, issn_l, issn
-        // 3) Metadata Crossref (jika sudah diverifikasi DOI)
-        function classifyJournalIndex(loc, sourceMeta = null, crossrefMeta = null) {
+        // 3) Metadata Crossref & DOAJ
+        function classifyJournalIndex(loc, sourceMeta = null, crossrefMeta = null, extraMeta = null) {
             const locSrc = loc?.source || {};
             const meta = sourceMeta || {};
-            const journalName = meta.display_name || locSrc.display_name || crossrefMeta?.journal || 'Tanpa jurnal';
+            const extra = extraMeta || {};
+            const journalName = meta.display_name || locSrc.display_name || crossrefMeta?.journal || extra.journal || 'Tanpa jurnal';
             const normName = normalizeJournalText(journalName);
 
             const issnSet = new Set([
@@ -5344,7 +5582,8 @@ document.getElementById('wp-taxonomy-status').textContent =
                 normalizeIssn(locSrc.issn_l),
                 ...((meta.issn || []).map(normalizeIssn)),
                 ...((locSrc.issn || []).map(normalizeIssn)),
-                ...((crossrefMeta?.issns || []).map(normalizeIssn))
+                ...((crossrefMeta?.issns || []).map(normalizeIssn)),
+                ...((extra.issns || []).map(normalizeIssn))
             ].filter(Boolean));
 
             const issnList = [...issnSet];
@@ -5353,22 +5592,35 @@ document.getElementById('wp-taxonomy-status').textContent =
                 ...(Array.isArray(meta.listed_in) ? meta.listed_in : [])
             ].map(x => String(x).toLowerCase());
 
-            // 1. Cek Registri Kustom Terverifikasi (SINTA 1 / SINTA 2 / Scopus)
-            const registry = getCustomJournalRegistry();
-            for (const entry of registry) {
-                const issnMatch = entry.issn && issnSet.has(entry.issn);
-                const nameMatch = entry.name && normName && (normName === entry.name);
-                if (issnMatch || nameMatch) {
+            // Pastikan peta registri gabungan sudah terinisialisasi dari localStorage / cache
+            if (mergedJournalRegistry.byIssn.size === 0 && mergedJournalRegistry.byName.size === 0) {
+                rebuildMergedJournalRegistrySync();
+            }
+
+            // 1. Cek Registri Gabungan (Kustom lokal prioritas tertinggi, lalu JSON terpusat) via ISSN
+            for (const issn of issnList) {
+                const hit = mergedJournalRegistry.byIssn.get(issn);
+                if (hit) {
                     return {
-                        tier: entry.tier,
-                        indexBadge: `${entry.tier} (Registri)`,
+                        tier: hit.tier,
+                        indexBadge: `${hit.tier} (${hit.origin})`,
                         indexVerified: true,
-                        indexBasis: issnMatch
-                            ? `Cocok ISSN ${entry.issn} di registri kustom (${entry.tier})`
-                            : `Cocok nama jurnal di registri kustom (${entry.tier})`,
+                        indexBasis: `Cocok ISSN ${issn} di ${hit.origin.toLowerCase()} (${hit.tier})`,
                         issns: issnList
                     };
                 }
+            }
+
+            // 1b. Cek Registri Gabungan via nama jurnal persis
+            if (normName && mergedJournalRegistry.byName.has(normName)) {
+                const hit = mergedJournalRegistry.byName.get(normName);
+                return {
+                    tier: hit.tier,
+                    indexBadge: `${hit.tier} (${hit.origin})`,
+                    indexVerified: true,
+                    indexBasis: `Cocok nama jurnal di ${hit.origin.toLowerCase()} (${hit.tier})`,
+                    issns: issnList
+                };
             }
 
             // 2. Cek sinyal eksplisit SINTA 1 / SINTA 2 / Scopus dari OpenAlex listed_in
@@ -5400,18 +5652,11 @@ document.getElementById('wp-taxonomy-status').textContent =
                 };
             }
 
-            // 3. OpenAlex Core Source (CWTS/Scopus-aligned journal core indicator dari endpoint /sources)
-            if (meta.is_core === true || locSrc.is_core === true) {
-                return {
-                    tier: 'Scopus',
-                    indexBadge: 'Scopus / Core (OpenAlex)',
-                    indexVerified: true,
-                    indexBasis: 'Jurnal inti terindeks OpenAlex (is_core; selaras indeksasi Scopus/CWTS)',
-                    issns: issnList
-                };
-            }
+            // OpenAlex is_core adalah indikator CWTS Core Sources, bukan bukti indeks Scopus/WoS.
+            // Karena itu sinyal ini tidak boleh menaikkan tier indeks jurnal.
+            const isCwtsCore = meta.is_core === true || locSrc.is_core === true;
 
-            // 4. Kategori non-prioritas (SINTA 3–4, DOAJ saja, atau belum terkonfirmasi)
+            // 3. Kategori non-prioritas (SINTA 3–4, DOAJ saja, atau belum terkonfirmasi)
             if (listed.some(x => /^sinta[-_ ]?s?[34]$/.test(x))) {
                 return {
                     tier: 'SINTA 3-4',
@@ -5421,7 +5666,8 @@ document.getElementById('wp-taxonomy-status').textContent =
                     issns: issnList
                 };
             }
-            if (meta.is_in_doaj === true || locSrc.is_in_doaj === true || listed.includes('doaj')) {
+            const fromDoajProvider = Array.isArray(extra.providers) && extra.providers.includes('DOAJ');
+            if (meta.is_in_doaj === true || locSrc.is_in_doaj === true || listed.includes('doaj') || extra.isInDoaj === true || fromDoajProvider) {
                 return {
                     tier: 'DOAJ',
                     indexBadge: 'DOAJ (Cek SINTA 1-2/Scopus)',
@@ -5433,9 +5679,11 @@ document.getElementById('wp-taxonomy-status').textContent =
 
             return {
                 tier: 'Lainnya',
-                indexBadge: 'Indeks Belum Terverifikasi',
+                indexBadge: isCwtsCore ? 'CWTS Core (bukan bukti Scopus)' : 'Indeks Belum Terverifikasi',
                 indexVerified: false,
-                indexBasis: 'Status SINTA 1, SINTA 2, atau Scopus tidak ditemukan pada metadata OpenAlex',
+                indexBasis: isCwtsCore
+                    ? 'OpenAlex is_core menunjukkan CWTS Core Sources; status SINTA 1/2 atau Scopus tetap belum terverifikasi.'
+                    : 'Status SINTA 1, SINTA 2, atau Scopus tidak ditemukan pada metadata OpenAlex/Crossref/DOAJ',
                 issns: issnList
             };
         }
@@ -5482,13 +5730,261 @@ document.getElementById('wp-taxonomy-status').textContent =
             return map;
         }
 
+        // --- Adapter 1: OpenAlex ---
+        async function fetchOpenAlexArticleSources(topic, lang, apiKey, limit = 20) {
+            const params = new URLSearchParams({
+                search: topic,
+                // Humaniora (12) dan Ilmu Sosial (33) agar jurnal sejarah politik/sosial SINTA 1-2 & Scopus tertangkap.
+                filter: `type:article,has_doi:true,language:${lang},primary_topic.field.id:12|33`,
+                'per-page': String(limit),
+                select: 'id,display_name,publication_year,doi,authorships,abstract_inverted_index,primary_location,open_access,cited_by_count,biblio'
+            });
+            if (apiKey) params.set('api_key', apiKey);
+            if (MULTI_SOURCE_CONTACT_EMAIL) params.set('mailto', MULTI_SOURCE_CONTACT_EMAIL);
+
+            const res = await fetchWithTimeout(`https://api.openalex.org/works?${params}`, {}, 18000);
+            if (!res.ok) throw new Error(`OpenAlex HTTP ${res.status}`);
+            const data = await res.json();
+            const works = data.results || [];
+            const sourceMetaMap = await hydrateOpenAlexSources(works, apiKey);
+
+            return works.map((w, idx) => {
+                const loc = w.primary_location || null;
+                const srcId = loc?.source?.id || '';
+                const shortSrcId = srcId.replace(/^https?:\/\/openalex\.org\//i, '');
+                const sourceMeta = sourceMetaMap.get(srcId) || sourceMetaMap.get(shortSrcId) || null;
+                const authorDetails = (w.authorships || []).map(a => a.author).filter(Boolean);
+                const issns = [...new Set([
+                    normalizeIssn(sourceMeta?.issn_l),
+                    normalizeIssn(loc?.source?.issn_l),
+                    ...((sourceMeta?.issn || []).map(normalizeIssn)),
+                    ...((loc?.source?.issn || []).map(normalizeIssn))
+                ].filter(Boolean))];
+
+                return {
+                    uid: w.id || `oa-${idx}-${Date.now()}`,
+                    title: w.display_name || '(tanpa judul)',
+                    year: w.publication_year || '',
+                    doi: normalizeDoi(w.doi),
+                    authors: [...new Set(authorDetails.map(a => a.display_name).filter(Boolean))].join(', ') || 'Tanpa penulis',
+                    authorDetails,
+                    journal: sourceMeta?.display_name || loc?.source?.display_name || 'Tanpa jurnal',
+                    volume: w.biblio?.volume || '',
+                    issue: w.biblio?.issue || '',
+                    firstPage: w.biblio?.first_page || '',
+                    lastPage: w.biblio?.last_page || '',
+                    rawLocation: loc,
+                    sourceMeta,
+                    crossrefMeta: null,
+                    issns,
+                    isInDoaj: Boolean(sourceMeta?.is_in_doaj || loc?.source?.is_in_doaj),
+                    oaUrl: w.open_access?.oa_url || loc?.pdf_url || '',
+                    abstract: reconstructAbstract(w.abstract_inverted_index),
+                    fullText: '',
+                    cited: w.cited_by_count || 0,
+                    providers: ['OpenAlex'],
+                    verified: null,
+                    relevanceCategory: 'BELUM DINILAI',
+                    relevanceReason: '',
+                    lockedOut: false,
+                    checked: undefined
+                };
+            });
+        }
+
+        // --- Adapter 2: Crossref ---
+        async function fetchCrossrefArticleSources(topic, limit = 15) {
+            const params = new URLSearchParams({
+                query: topic,
+                rows: String(limit),
+                filter: 'type:journal-article'
+            });
+            if (MULTI_SOURCE_CONTACT_EMAIL) params.set('mailto', MULTI_SOURCE_CONTACT_EMAIL);
+
+            const res = await fetchWithTimeout(`https://api.crossref.org/works?${params}`, {}, 15000);
+            if (!res.ok) throw new Error(`Crossref HTTP ${res.status}`);
+            const data = await res.json();
+            const items = data?.message?.items || [];
+
+            return items.map((item, idx) => {
+                const year =
+                    item.published?.['date-parts']?.[0]?.[0] ||
+                    item['published-print']?.['date-parts']?.[0]?.[0] ||
+                    item['published-online']?.['date-parts']?.[0]?.[0] ||
+                    item.issued?.['date-parts']?.[0]?.[0] ||
+                    '';
+                const authorNames = [...new Set(
+                    (item.author || [])
+                        .map(a => [a.given, a.family].filter(Boolean).join(' ').trim() || a.name || '')
+                        .filter(Boolean)
+                )];
+                const authorDetails = authorNames.map(name => ({ display_name: name }));
+                const journal = Array.isArray(item['container-title']) ? (item['container-title'][0] || '') : '';
+                const issns = [...new Set((item.ISSN || []).map(normalizeIssn).filter(Boolean))];
+                const pageParts = String(item.page || '').split(/[-–]/).map(p => p.trim()).filter(Boolean);
+                const pdfLink = (item.link || []).find(l =>
+                    String(l['content-type'] || '').toLowerCase().includes('pdf') ||
+                    String(l['intended-application'] || '').toLowerCase() === 'text-mining'
+                );
+
+                return {
+                    uid: `cr-${idx}-${item.DOI || Date.now()}`,
+                    title: stripXmlTags(Array.isArray(item.title) ? item.title[0] : (item.title || '(tanpa judul)')),
+                    year,
+                    doi: normalizeDoi(item.DOI),
+                    authors: authorNames.join(', ') || 'Tanpa penulis',
+                    authorDetails,
+                    journal: journal || 'Tanpa jurnal',
+                    volume: item.volume ? String(item.volume).trim() : '',
+                    issue: item.issue ? String(item.issue).trim() : '',
+                    firstPage: pageParts[0] || '',
+                    lastPage: pageParts[1] || '',
+                    rawLocation: null,
+                    sourceMeta: null,
+                    crossrefMeta: { journal, issns },
+                    issns,
+                    isInDoaj: false,
+                    oaUrl: pdfLink?.URL || '',
+                    abstract: stripXmlTags(item.abstract).slice(0, 2200),
+                    fullText: '',
+                    cited: item['is-referenced-by-count'] || 0,
+                    providers: ['Crossref'],
+                    verified: null,
+                    relevanceCategory: 'BELUM DINILAI',
+                    relevanceReason: '',
+                    lockedOut: false,
+                    checked: undefined
+                };
+            });
+        }
+
+        // --- Adapter 3: DOAJ ---
+        async function fetchDoajArticleSources(topic, limit = 15) {
+            const url = `https://doaj.org/api/search/articles/${encodeURIComponent(topic)}?pageSize=${limit}`;
+            const res = await fetchWithTimeout(url, {}, 12000);
+            if (!res.ok) throw new Error(`DOAJ HTTP ${res.status}`);
+            const data = await res.json();
+            const entries = data?.results || [];
+
+            return entries.map((entry, idx) => {
+                const bib = entry?.bibjson || {};
+                const doiObj = (bib.identifier || []).find(id => String(id?.type || '').toLowerCase() === 'doi');
+                const authorNames = [...new Set((bib.author || []).map(a => String(a?.name || '').trim()).filter(Boolean))];
+                const authorDetails = authorNames.map(name => ({ display_name: name }));
+                const journal = bib.journal?.title || '';
+                const issns = [...new Set((bib.journal?.issns || []).map(normalizeIssn).filter(Boolean))];
+                const fulltextLink = (bib.link || []).find(l => l?.type === 'fulltext') || bib.link?.[0];
+
+                return {
+                    uid: `doaj-${entry?.id || idx}-${Date.now()}`,
+                    title: stripXmlTags(bib.title || '(tanpa judul)'),
+                    year: bib.year ? Number(bib.year) || bib.year : '',
+                    doi: normalizeDoi(doiObj?.id),
+                    authors: authorNames.join(', ') || 'Tanpa penulis',
+                    authorDetails,
+                    journal: journal || 'Tanpa jurnal',
+                    volume: bib.journal?.volume ? String(bib.journal.volume).trim() : '',
+                    issue: bib.journal?.number ? String(bib.journal.number).trim() : '',
+                    firstPage: bib.start_page ? String(bib.start_page).trim() : '',
+                    lastPage: bib.end_page ? String(bib.end_page).trim() : '',
+                    rawLocation: null,
+                    sourceMeta: null,
+                    crossrefMeta: null,
+                    issns,
+                    isInDoaj: true,
+                    oaUrl: fulltextLink?.url || '',
+                    abstract: stripXmlTags(bib.abstract).slice(0, 2200),
+                    fullText: '',
+                    cited: 0,
+                    providers: ['DOAJ'],
+                    verified: null,
+                    relevanceCategory: 'BELUM DINILAI',
+                    relevanceReason: '',
+                    lockedOut: false,
+                    checked: undefined
+                };
+            });
+        }
+
+        function mergeAndDeduplicateArticleSources(rawLists) {
+            const map = new Map();
+
+            for (const list of rawLists) {
+                for (const item of list) {
+                    const normTitle = normalizeJournalText(item.title);
+                    const normJournal = normalizeJournalText(item.journal);
+                    const firstAuthor = normalizeJournalText(
+                        (item.authorDetails && item.authorDetails[0] && (item.authorDetails[0].display_name || item.authorDetails[0].name)) ||
+                        String(item.authors || '').split(/[;,]/)[0]
+                    );
+                    const cleanDoi = normalizeDoi(item.doi);
+                    const key = cleanDoi
+                        ? `doi:${cleanDoi.toLowerCase()}`
+                        : `fallback:${normTitle}|${item.year || ''}|${normJournal}|${firstAuthor}`;
+
+                    if (!map.has(key)) {
+                        map.set(key, {
+                            ...item,
+                            issns: [...new Set((item.issns || []).map(normalizeIssn).filter(Boolean))],
+                            providers: [...new Set(item.providers || [])]
+                        });
+                        continue;
+                    }
+
+                    const existing = map.get(key);
+                    existing.issns = [...new Set([...(existing.issns || []), ...(item.issns || [])].map(normalizeIssn).filter(Boolean))];
+                    existing.providers = [...new Set([...(existing.providers || []), ...(item.providers || [])])];
+                    existing.isInDoaj = Boolean(existing.isInDoaj || item.isInDoaj);
+                    existing.cited = Math.max(existing.cited || 0, item.cited || 0);
+
+                    if (!existing.rawLocation && item.rawLocation) existing.rawLocation = item.rawLocation;
+                    if (!existing.sourceMeta && item.sourceMeta) existing.sourceMeta = item.sourceMeta;
+                    if (!existing.crossrefMeta && item.crossrefMeta) existing.crossrefMeta = item.crossrefMeta;
+                    if ((!existing.journal || existing.journal === 'Tanpa jurnal') && item.journal && item.journal !== 'Tanpa jurnal') {
+                        existing.journal = item.journal;
+                    }
+                    if (!existing.year && item.year) existing.year = item.year;
+                    if (!existing.volume && item.volume) existing.volume = item.volume;
+                    if (!existing.issue && item.issue) existing.issue = item.issue;
+                    if (!existing.firstPage && item.firstPage) existing.firstPage = item.firstPage;
+                    if (!existing.lastPage && item.lastPage) existing.lastPage = item.lastPage;
+                    if (!existing.oaUrl && item.oaUrl) existing.oaUrl = item.oaUrl;
+                    if ((!existing.abstract || (item.abstract && item.abstract.length > existing.abstract.length)) && item.abstract) {
+                        existing.abstract = item.abstract;
+                    }
+                    if ((!existing.authorDetails || existing.authorDetails.length === 0) && item.authorDetails?.length > 0) {
+                        existing.authorDetails = item.authorDetails;
+                        existing.authors = item.authors;
+                    }
+                }
+            }
+
+            return Array.from(map.values()).map(item => {
+                const indexInfo = classifyJournalIndex(item.rawLocation, item.sourceMeta, item.crossrefMeta, {
+                    issns: item.issns,
+                    journal: item.journal,
+                    isInDoaj: item.isInDoaj,
+                    providers: item.providers
+                });
+                return {
+                    ...item,
+                    tier: indexInfo.tier,
+                    indexBadge: indexInfo.indexBadge,
+                    indexVerified: indexInfo.indexVerified,
+                    indexBasis: indexInfo.indexBasis,
+                    issns: indexInfo.issns
+                };
+            });
+        }
+
         function sortArticleSources() {
             const relRank = { 'RELEVAN': 3, 'KONTEKS': 2, 'BELUM DINILAI': 1, 'TIDAK RELEVAN': 0 };
             const tierRank = { 'SINTA 1': 4, 'SINTA 2': 3, 'Scopus': 3, 'DOAJ': 1, 'SINTA 3-4': 1, 'Lainnya': 0 };
             articleSources.sort((a, b) =>
                 ((relRank[b.relevanceCategory || 'BELUM DINILAI'] || 0) - (relRank[a.relevanceCategory || 'BELUM DINILAI'] || 0)) ||
                 ((tierRank[b.tier] || 0) - (tierRank[a.tier] || 0)) ||
-                ((b.cited || 0) - (a.cited || 0))
+                ((b.cited || 0) - (a.cited || 0)) ||
+                ((Number(b.year) || 0) - (Number(a.year) || 0))
             );
         }
 
@@ -5497,65 +5993,41 @@ document.getElementById('wp-taxonomy-status').textContent =
             if (!topic) { showToast('Isi topik artikel dulu.', 'warn'); return; }
             const lang = document.getElementById('article-lang').value;
             const key = document.getElementById('article-openalex-key').value.trim();
-            const params = new URLSearchParams({
-                search: topic,
-                // Humaniora (12) dan Ilmu Sosial (33) agar jurnal sejarah politik/sosial SINTA 1-2 & Scopus tertangkap.
-                filter: `type:article,has_doi:true,language:${lang},primary_topic.field.id:12|33`,
-                'per-page': '25',
-                select: 'id,display_name,publication_year,doi,authorships,abstract_inverted_index,primary_location,cited_by_count,biblio'
-            });
-            if (key) params.set('api_key', key);
 
-            articleAgent('writer', 'typing', 'Riset: mencari di OpenAlex...');
-            setArticleStatus('Mencari artikel di OpenAlex & memeriksa indeks jurnal...');
+            articleAgent('writer', 'typing', 'Riset paralel: OpenAlex, Crossref, DOAJ...');
+            setArticleStatus('Memuat registri jurnal & mencari paralel di OpenAlex, Crossref, dan DOAJ...');
             try {
-                const res = await fetchWithTimeout(`https://api.openalex.org/works?${params}`, {}, 20000);
-                if (!res.ok) throw new Error(`OpenAlex HTTP ${res.status}`);
-                const data = await res.json();
-                const works = data.results || [];
+                if (!mergedJournalRegistry.loadedRemote) {
+                    await initJournalRegistry(false);
+                }
 
-                setArticleStatus(`Memeriksa status indeks ${works.length} jurnal via OpenAlex /sources...`);
-                const sourceMetaMap = await hydrateOpenAlexSources(works, key);
+                const settled = await Promise.allSettled([
+                    fetchOpenAlexArticleSources(topic, lang, key, 20),
+                    fetchCrossrefArticleSources(topic, 15),
+                    fetchDoajArticleSources(topic, 15)
+                ]);
 
-                articleSources = works.map((w, idx) => {
-                    const loc = w.primary_location;
-                    const srcId = loc?.source?.id || '';
-                    const shortSrcId = srcId.replace(/^https?:\/\/openalex\.org\//i, '');
-                    const sourceMeta = sourceMetaMap.get(srcId) || sourceMetaMap.get(shortSrcId) || null;
-                    const indexInfo = classifyJournalIndex(loc, sourceMeta, null);
-                    const authorDetails = (w.authorships || []).map(a => a.author).filter(Boolean);
+                const providerNames = ['OpenAlex', 'Crossref', 'DOAJ'];
+                const collected = [];
+                const statusParts = [];
 
-                    return {
-                        uid: w.id || `work-${idx}-${Date.now()}`,
-                        title: w.display_name || '(tanpa judul)',
-                        year: w.publication_year || '',
-                        doi: normalizeDoi(w.doi),
-                        authors: [...new Set(authorDetails.map(a => a.display_name).filter(Boolean))].join(', ') || 'Tanpa penulis',
-                        authorDetails,
-                        journal: sourceMeta?.display_name || loc?.source?.display_name || 'Tanpa jurnal',
-                        volume: w.biblio?.volume || '',
-                        issue: w.biblio?.issue || '',
-                        firstPage: w.biblio?.first_page || '',
-                        lastPage: w.biblio?.last_page || '',
-                        rawLocation: loc,
-                        sourceMeta,
-                        crossrefMeta: null,
-                        tier: indexInfo.tier,
-                        indexBadge: indexInfo.indexBadge,
-                        indexVerified: indexInfo.indexVerified,
-                        indexBasis: indexInfo.indexBasis,
-                        issns: indexInfo.issns,
-                        abstract: reconstructAbstract(w.abstract_inverted_index),
-                        fullText: '',
-                        cited: w.cited_by_count || 0,
-                        verified: null,
-                        relevanceCategory: 'BELUM DINILAI',
-                        relevanceReason: '',
-                        lockedOut: false,
-                        checked: undefined
-                    };
+                settled.forEach((res, idx) => {
+                    const name = providerNames[idx];
+                    if (res.status === 'fulfilled') {
+                        collected.push(res.value);
+                        statusParts.push(`${name}: ${res.value.length}`);
+                    } else {
+                        console.warn(`Pencarian ${name} gagal:`, res.reason?.message || res.reason);
+                        statusParts.push(`${name}: gagal`);
+                    }
                 });
 
+                if (collected.length === 0) {
+                    throw new Error('Semua sumber (OpenAlex, Crossref, DOAJ) gagal dihubungi.');
+                }
+
+                lastSearchProviderSummary = statusParts.join(' · ');
+                articleSources = mergeAndDeduplicateArticleSources(collected);
                 sortArticleSources();
                 lastDraftContext = null;
                 renderArticleSources();
@@ -5701,6 +6173,14 @@ document.getElementById('wp-taxonomy-status').textContent =
                         metaLine.appendChild(issnEl);
                     }
 
+                    if (Array.isArray(s.providers) && s.providers.length > 0) {
+                        const provEl = document.createElement('span');
+                        provEl.className = 'px-1.5 py-0.5 rounded bg-indigo-500/15 text-indigo-200 border border-indigo-400/30';
+                        provEl.textContent = s.providers.join(' + ');
+                        provEl.title = `Ditemukan lewat: ${s.providers.join(', ')}`;
+                        metaLine.appendChild(provEl);
+                    }
+
                     if (s.doi) {
                         const doiEl = document.createElement('span');
                         doiEl.className = 'text-slate-400 mono truncate max-w-[220px]';
@@ -5714,17 +6194,35 @@ document.getElementById('wp-taxonomy-status').textContent =
                     ftBadge.textContent = s.fullText ? `📄 Teks Lengkap (${s.fullText.length} kar.)` : '';
                     metaLine.appendChild(ftBadge);
 
+                    const actionGroup = document.createElement('span');
+                    actionGroup.className = 'ml-auto flex items-center gap-1.5';
+
+                    if (s.oaUrl && /^https?:\/\//i.test(s.oaUrl)) {
+                        const oaLink = document.createElement('a');
+                        oaLink.href = s.oaUrl;
+                        oaLink.target = '_blank';
+                        oaLink.rel = 'noopener noreferrer';
+                        oaLink.className = 'px-2 py-0.5 rounded bg-emerald-500/15 hover:bg-emerald-500/25 text-[10px] text-emerald-200 border border-emerald-400/35';
+                        oaLink.textContent = '↗ Buka Full-Text';
+                        oaLink.onclick = ev => ev.stopPropagation();
+                        actionGroup.appendChild(oaLink);
+                    }
+
                     if (!isLocked) {
                         const ftBtn = document.createElement('button');
                         ftBtn.type = 'button';
-                        ftBtn.className = 'ml-auto px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-[10px] text-cyan-200 border border-slate-700';
+                        ftBtn.className = 'px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-[10px] text-cyan-200 border border-slate-700';
                         ftBtn.textContent = s.fullText ? 'Edit Teks Lengkap' : '+ Teks Lengkap';
                         ftBtn.onclick = ev => {
                             ev.preventDefault();
                             ev.stopPropagation();
                             toggleSourceFullTextEditor(i);
                         };
-                        metaLine.appendChild(ftBtn);
+                        actionGroup.appendChild(ftBtn);
+                    }
+
+                    if (actionGroup.childNodes.length > 0) {
+                        metaLine.appendChild(actionGroup);
                     }
 
                     content.append(titleLine, metaLine);
@@ -5765,7 +6263,8 @@ document.getElementById('wp-taxonomy-status').textContent =
             } else if (shown === 0) {
                 setArticleStatus('Tidak ada sumber yang terkonfirmasi SINTA 1, SINTA 2, atau Scopus pada hasil ini. Anda dapat menambahkan jurnal terverifikasi ke Registri Indeks di atas, mengubah kata kunci, atau mematikan filter sementara untuk inspeksi.');
             } else {
-                setArticleStatus(`Menampilkan ${shown} dari ${articleSources.length} sumber. Prioritas: SINTA 1, SINTA 2, dan Scopus.`);
+                const provInfo = lastSearchProviderSummary ? ` (${lastSearchProviderSummary})` : '';
+                setArticleStatus(`Menampilkan ${shown} dari ${articleSources.length} sumber unik${provInfo}. Prioritas: SINTA 1, SINTA 2, dan Scopus.`);
             }
         }
 
@@ -6023,7 +6522,7 @@ ATURAN PANJANG & KUALITAS BAHASA:
 - ${adaptiveNote}
 - Struktur judul dan subjudul harus rapi: awali dengan satu judul utama (# Judul Artikel yang spesifik), diikuti subjudul tematik (## Subjudul, dan ### jika perlu).
 - Setiap paragraf harus mengalir alami, runtut, dan membawa informasi baru. Hindari pengulangan gagasan, pembukaan klise ("Sejak zaman dahulu...", "Tidak dapat dipungkiri...", "Dalam perjalanan sejarah..."), dan kalimat terlalu umum.
-- Tulis dalam Bahasa Indonesia yang alami, hidup, jelas, dan enak dibaca (bukan bahasa robotik atau kaku).
+- Gunakan ${langName} secara konsisten dengan ejaan, tata bahasa, istilah, dan gaya yang alami; hindari bahasa robotik atau kaku.
 
 ATURAN AKURASI SEJARAH (WAJIB DIPATUHI):
 1. Setiap klaim sejarah (peristiwa, tokoh, tahun, tempat, angka, kronologi, sebab-akibat, kebijakan) HARUS didukung oleh sumber yang benar-benar menyatakannya.
@@ -6094,7 +6593,7 @@ ${contextBlock}`;
                 verificationReport.isBibliographyEmpty
                     ? 'Peringatan: Draf selesai tetapi Daftar Pustaka kosong (tidak ada sitasi valid). Periksa laporan di bawah.'
                     : verificationReport.isValid
-                        ? 'Draf siap. Sitasi urut, Daftar Pustaka APA 7 tersusun otomatis dari metadata terverifikasi, dan pemeriksaan lolos.'
+                        ? 'Struktur sitasi dan daftar pustaka lolos pemeriksaan otomatis. Kebenaran klaim sejarah tetap perlu ditinjau terhadap sumber asli.'
                         : 'Draf siap, namun ada catatan sitasi/bukti yang perlu diperiksa pada laporan di bawah.'
             );
         }
@@ -6176,14 +6675,35 @@ Kembalikan JSON valid saja:
             const claimAudit = await auditClaimsAgainstFullTextIfAvailable(draftText, lastDraftContext);
             displayArticleVerification(report, claimAudit);
 
-            articleAgent('producer', 'done', report.isValid ? 'Audit artikel lolos' : 'Ada temuan audit');
+            articleAgent('producer', 'done', report.isValid && !report.hasReviewWarnings ? 'Struktur sitasi lolos' : 'Ada temuan/tinjauan');
             setArticleStatus(
                 report.isBibliographyEmpty
                     ? 'Peringatan: Daftar Pustaka kosong atau tidak ditemukan!'
-                    : report.isValid
-                        ? 'Pemeriksaan otomatis selesai: sitasi & daftar pustaka lolos.'
+                    : report.isValid && report.hasReviewWarnings
+                        ? 'Struktur sitasi lolos, tetapi ada tahun yang tidak ditemukan dalam bahan sumber dan perlu ditinjau.'
+                        : report.isValid
+                            ? 'Struktur sitasi & daftar pustaka lolos. Ini belum membuktikan seluruh klaim sejarah benar.'
                         : 'Pemeriksaan otomatis selesai: periksa item yang ditandai kuning/merah di laporan.'
             );
+        }
+
+        function compareCrossrefRecordToSource(source, crossrefMessage) {
+            const crossrefTitle = Array.isArray(crossrefMessage?.title) ? crossrefMessage.title[0] : '';
+            const sourceTitle = normalizeJournalText(source?.title);
+            const returnedTitle = normalizeJournalText(crossrefTitle);
+            if (!sourceTitle || !returnedTitle) {
+                return { matches: false, reason: 'Judul sumber atau judul Crossref tidak tersedia; DOI tidak dapat dipastikan.' };
+            }
+            if (sourceTitle !== returnedTitle) {
+                const a = new Set(sourceTitle.split(' ').filter(w => w.length > 2));
+                const b = new Set(returnedTitle.split(' ').filter(w => w.length > 2));
+                const intersection = [...a].filter(w => b.has(w)).length;
+                const similarity = intersection / Math.max(1, new Set([...a, ...b]).size);
+                if (similarity < 0.82) {
+                    return { matches: false, reason: `Judul Crossref berbeda dari sumber (kemiripan ${Math.round(similarity * 100)}%).` };
+                }
+            }
+            return { matches: true, reason: 'Judul cocok dengan metadata Crossref.' };
         }
 
         async function verifyArticleDois() {
@@ -6198,20 +6718,27 @@ Kembalikan JSON valid saja:
 
             let ok = 0;
             for (const s of picked) {
-                if (!isValidDoiFormat(s.doi)) {
+                const normalizedDoi = normalizeDoi(s.doi);
+                if (!normalizedDoi) {
                     s.verified = false;
+                    s.doiVerificationStatus = 'invalid';
+                    s.doiVerificationNote = 'Format DOI tidak valid.';
                     continue;
                 }
                 try {
-                    const path = s.doi.split('/').map(encodeURIComponent).join('/');
+                    const path = normalizedDoi.split('/').map(encodeURIComponent).join('/');
                     const res = await fetchWithTimeout(`https://api.crossref.org/works/${path}`, {}, 15000);
                     if (res.ok) {
                         const data = await res.json().catch(() => null);
                         const msg = data?.message || {};
-                        s.verified = true;
+                        const matchCheck = compareCrossrefRecordToSource(s, msg);
+                        s.verified = matchCheck.matches;
+                        s.doiVerificationStatus = matchCheck.matches ? 'verified' : 'mismatch';
+                        s.doiVerificationNote = matchCheck.reason;
+                        if (!matchCheck.matches) continue;
                         ok++;
 
-                        // Lengkapi metadata kosong hanya dari data resmi Crossref (tanpa mengarang).
+                        // Lengkapi metadata kosong hanya setelah DOI cocok dengan judul sumber.
                         if (!s.volume && msg.volume) s.volume = String(msg.volume).trim();
                         if (!s.issue && msg.issue) s.issue = String(msg.issue).trim();
                         if (!s.firstPage && msg.page) {
@@ -6227,13 +6754,22 @@ Kembalikan JSON valid saja:
                             issns: Array.isArray(msg.ISSN) ? msg.ISSN : []
                         };
                         // Periksa ulang klasifikasi indeks jika Crossref membawa ISSN baru
-                        const recheck = classifyJournalIndex(s.rawLocation, s.sourceMeta, s.crossrefMeta);
+                        const recheck = classifyJournalIndex(s.rawLocation, s.sourceMeta, s.crossrefMeta, {
+                            issns: s.issns,
+                            journal: s.journal,
+                            isInDoaj: s.isInDoaj,
+                            providers: s.providers
+                        });
                         Object.assign(s, recheck);
                     } else {
                         s.verified = false;
+                        s.doiVerificationStatus = 'unavailable';
+                        s.doiVerificationNote = `Crossref merespons HTTP ${res.status}.`;
                     }
-                } catch {
+                } catch (err) {
                     s.verified = false;
+                    s.doiVerificationStatus = 'unavailable';
+                    s.doiVerificationNote = err?.message || 'Crossref tidak dapat diakses.';
                 }
             }
 
@@ -6241,8 +6777,8 @@ Kembalikan JSON valid saja:
             renderArticleSources();
             articleAgent('producer', 'done', `DOI valid ${ok}/${picked.length}`);
             articleAgent('social', 'done', 'Siap ditinjau manual, belum dipublikasikan');
-            setArticleStatus(`DOI terverifikasi via Crossref: ${ok}/${picked.length}. Metadata jurnal & ISSN yang cocok telah diperbarui.`);
-            showToast(`Verifikasi DOI selesai: ${ok}/${picked.length} valid.`, ok === picked.length ? 'success' : 'warn');
+            setArticleStatus(`DOI cocok dengan judul pada metadata Crossref: ${ok}/${picked.length}. DOI yang judulnya berbeda/tidak tersedia tidak dinyatakan valid.`);
+            showToast(`Pencocokan DOI dan judul selesai: ${ok}/${picked.length} cocok.`, ok === picked.length ? 'success' : 'warn');
         }
 
         async function copyArticleDraft() {
